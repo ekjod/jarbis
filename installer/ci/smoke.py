@@ -4,6 +4,7 @@ import os
 import sqlite3
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -31,6 +32,8 @@ def get(path, follow=True):
         return r.status, r.read().decode("utf-8", "replace"), r.headers
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace"), e.headers
+    except (urllib.error.URLError, ConnectionError, OSError):
+        return 0, "", {}                       # not answering (e.g. while it restarts)
 
 
 sys.path.insert(0, ".")
