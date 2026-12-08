@@ -523,7 +523,8 @@ def build_form_rules(values: Dict[str, object]) -> Dict:
 
 def build_profile_md(f: Dict, d: Dict, person: Dict, fit: Dict) -> str:
     ident, name = (f['identity'], person['name'])
-    today = dt.date.today().strftime('%-d %b %Y')
+    t = dt.date.today()
+    today = f'{t.day} {t:%b %Y}'
     L: List[str] = [f'# PROFILE.md — {name}', f"Source of truth for the job-application assistant. Every item below was confirmed by {person['first_name']} in Jarbis's setup on {today}: lines from the CV word for word, the rest from their own answers. Anything not in this file or the CV is unknown: flag it, never fill it.", f"Base CV: {person['first_name']}'s uploaded CV (stored as the General version).", '', '---', '', '## Identity', f'- Name (as shown): {name}']
 
     def kv(label, value):
@@ -630,7 +631,7 @@ def write_profile(cfg: Config, conn, *, actor: str='me') -> Dict:
     if not d:
         raise SetupError('Answer the questions first (step 3).')
     files = build_all(f, d)
-    stamp = {'name': f['identity']['name'], 'date': dt.date.today().strftime('%-d %b %Y')}
+    stamp = {'name': f['identity']['name'], 'date': f'{dt.date.today().day} {dt.date.today():%b %Y}'}
     pdir = cfg.profile_dir
     pdir.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():

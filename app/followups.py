@@ -30,7 +30,7 @@ def _role_company(app: Dict) -> (str, str):
 def compose(app: Dict, cfg: Config, rules: Dict) -> Dict:
     role, company = _role_company(app)
     sent = dt.datetime.fromisoformat(app['sent_at']).astimezone(ZoneInfo(cfg.timezone))
-    body_main = rules['follow_up'].format(role=role, company=company, sent_date=sent.strftime('%-d %B'))
+    body_main = rules['follow_up'].format(role=role, company=company, sent_date=f'{sent.day} {sent:%B}')
     greet = salutation(app.get('real_to_address'), app.get('jd_text') or '')
     subject = re.sub('^\\[TEST[^\\]]*\\]\\s*', '', app.get('subject') or f'Application: {role}, {company}')
     return {'subject': 'Re: ' + subject, 'body': '\n'.join([greet, '', body_main, '', rules['signature']]), 'role': role, 'company': company}

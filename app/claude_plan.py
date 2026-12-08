@@ -114,7 +114,8 @@ def _unpause(conn: sqlite3.Connection) -> None:
         conn.execute('DELETE FROM settings WHERE key = ?', (PAUSE_KEY,))
 
 def resting_text(at: dt.datetime, cfg: Config) -> str:
-    return at.astimezone(_tz(cfg)).strftime('%-I:%M %p').lower()
+    t = at.astimezone(_tz(cfg))
+    return f'{t.hour % 12 or 12}:{t:%M %p}'.lower()
 
 def calls_since(conn: sqlite3.Connection, days: int) -> int:
     start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat(timespec='seconds')
