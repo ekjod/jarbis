@@ -12,4 +12,10 @@ def open_in_chrome(url: str) -> bool:
         if r.returncode == 0:
             return True
         return subprocess.run(['open', url], capture_output=True).returncode == 0
+    if sys.platform == 'win32':
+        from .forms.runner import chrome_exe
+        exe = chrome_exe()
+        if exe:
+            subprocess.Popen([exe, url])
+            return True
     return webbrowser.open_new_tab(url)

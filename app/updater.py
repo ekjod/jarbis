@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import threading
 import zipfile
 from pathlib import Path
@@ -73,7 +74,9 @@ def check(conn: sqlite3.Connection, cfg: Config) -> Dict:
         s = {**saved(conn), 'checked_at': now, 'error': f"couldn't check for updates: {str(exc)[:120]}"}
         _save(conn, s)
         return s
-    asset = next((a for a in data.get('assets') or [] if str(a.get('name', '')).endswith('.zip')), None)
+    zips = [a for a in data.get('assets') or [] if str(a.get('name', '')).endswith('.zip')]
+    mine = 'Windows' if sys.platform == 'win32' else 'Mac'
+    asset = next((a for a in zips if mine in str(a.get('name', ''))), None) or (zips[0] if len(zips) == 1 else None)
     s = {'version': str(data.get('tag_name') or '').lstrip('v'), 'notes': str(data.get('body') or '')[:2000], 'zip_url': asset.get('browser_download_url') if asset else None, 'checked_at': now, 'error': None}
     _save(conn, s)
     return s
@@ -119,15 +122,22 @@ def install(conn: sqlite3.Connection, cfg: Config, actor: str='me') -> str:
                 if name.startswith('/') or '..' in Path(name).parts:
                     raise UpdateError("the download looks wrong, so it wasn't used")
             zf.extractall(work / 'x')
-        found = list((work / 'x').glob('*/Install Jarbis.app/Contents/Resources/jarbis/installer/install.sh'))
+        if sys.platform == 'win32':
+            found = list((work / 'x').glob('*/jarbis/installer/windows/install.ps1'))
+        else:
+            found = list((work / 'x').glob('*/Install Jarbis.app/Contents/Resources/jarbis/installer/install.sh'))
         if len(found) != 1:
             raise UpdateError("the download doesn't hold a Jarbis installer")
-        rel = json.loads((found[0].parent.parent / 'RELEASE.json').read_text(encoding='utf-8'))
+        top = next((p for p in found[0].parents if p.name == 'jarbis'))
+        rel = json.loads((top / 'RELEASE.json').read_text(encoding='utf-8'))
         if rel.get('repo') != s['repo']:
             raise UpdateError('the download is for a different Jarbis')
         env = {**os.environ, 'JARBIS_HOME': str(cfg.root), 'JARBIS_NO_OPEN': '1', 'JARBIS_UPDATE': '1'}
         log = open(cfg.root / 'data' / 'logs' / 'update.log', 'a')
-        RUN(['/bin/bash', str(found[0])], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=str(cfg.root), start_new_session=True)
+        if sys.platform == 'win32':
+            RUN(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(found[0])], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=str(cfg.root), creationflags=getattr(subprocess, 'DETACHED_PROCESS', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0))
+        else:
+            RUN(['/bin/bash', str(found[0])], env=env, stdout=log, stderr=subprocess.STDOUT, cwd=str(cfg.root), start_new_session=True)
         STATE.update(running=True, error=None, to=rel.get('version'))
         _audit(conn, actor, 'update.started', details={'from': s['version'], 'to': rel.get('version')})
         return rel.get('version') or s.get('latest') or ''

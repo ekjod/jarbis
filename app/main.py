@@ -1210,6 +1210,10 @@ def create_app(config_path=None, cfg: Optional[Config]=None) -> FastAPI:
         import sys
         if sys.platform == 'darwin':
             subprocess.run(['open', '-a', 'Google Chrome', 'chrome://extensions'], capture_output=True)
+        elif sys.platform == 'win32':
+            from .forms.runner import chrome_exe
+            if chrome_exe():
+                subprocess.Popen([chrome_exe(), 'chrome://extensions'])
         return redirect('/settings?msg=' + quote(f"Chrome's extensions page is open: turn on Developer mode, press 'Load unpacked' and choose {cfg.root / 'chrome-extension'}.") + '#extension')
 
     @app.post('/update/check')

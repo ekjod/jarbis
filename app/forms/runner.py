@@ -67,6 +67,17 @@ def forms_dir(cfg: Config) -> Path:
 
 def _profile_in_use(profile: Path) -> bool:
     import os
+    if os.name == 'nt':
+        lf = profile / 'lockfile'
+        if not lf.exists():
+            return False
+        try:
+            with open(lf, 'a'):
+                return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
     lock = profile / 'SingletonLock'
     try:
         target = os.readlink(lock)
@@ -511,6 +522,15 @@ def _same_page(page, r: Dict) -> bool:
     return [f.label for f, _ in fields] == [x['label'] for x in r['fields']]
 CHROME_MAC = '/Applications/Google Chrome.app'
 
+def chrome_exe() -> Optional[str]:
+    import os
+    for base in (os.environ.get('PROGRAMFILES'), os.environ.get('PROGRAMFILES(X86)'), os.environ.get('LOCALAPPDATA')):
+        if base:
+            p = Path(base) / 'Google' / 'Chrome' / 'Application' / 'chrome.exe'
+            if p.exists():
+                return str(p)
+    return None
+
 def open_browser(cfg: Config, url: str, session: Optional[Callable]=None, wait_closed: Optional[Callable]=None, allow_never: bool=False) -> None:
     import subprocess
     import sys
@@ -521,6 +541,10 @@ def open_browser(cfg: Config, url: str, session: Optional[Callable]=None, wait_c
     if session is None and sys.platform == 'darwin' and Path(CHROME_MAC).exists():
         profile.mkdir(parents=True, exist_ok=True)
         subprocess.Popen(['open', '-na', 'Google Chrome', '--args', f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', url])
+        return
+    if session is None and sys.platform == 'win32' and chrome_exe():
+        profile.mkdir(parents=True, exist_ok=True)
+        subprocess.Popen([chrome_exe(), f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', url])
         return
     if not _busy.acquire(blocking=False):
         raise FormError('The browser is busy with another form.')

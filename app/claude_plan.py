@@ -14,7 +14,7 @@ from .db import utcnow
 from .llm import LLMError, LLMUnavailable
 MODEL_PREFIX = 'claude-code:'
 RUN = subprocess.run
-PLACES = ['~/.local/bin/claude', '~/.claude/local/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude', '~/.npm-global/bin/claude']
+PLACES = ['~/.local/bin/claude', '~/.claude/local/claude', '/opt/homebrew/bin/claude', '/usr/local/bin/claude', '~/.npm-global/bin/claude', '~/.local/bin/claude.exe', '~/AppData/Roaming/npm/claude.cmd', '~/AppData/Local/Programs/claude/claude.exe']
 SIGN_IN = "Claude Code isn't signed in to your Claude account: open Terminal, run `claude`, sign in, then type /exit."
 
 def find_cli() -> Optional[str]:

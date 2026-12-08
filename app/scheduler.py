@@ -1,6 +1,5 @@
 from __future__ import annotations
 import datetime as dt
-import fcntl
 import json
 import os
 import threading
@@ -71,7 +70,7 @@ def _lock(cfg: Config):
     path.parent.mkdir(parents=True, exist_ok=True)
     fh = open(path, 'w')
     try:
-        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _flock(fh, True)
     except OSError:
         fh.close()
         yield False
@@ -79,8 +78,19 @@ def _lock(cfg: Config):
     try:
         yield True
     finally:
-        fcntl.flock(fh, fcntl.LOCK_UN)
-        fh.close()
+        try:
+            _flock(fh, False)
+        finally:
+            fh.close()
+
+def _flock(fh, lock: bool) -> None:
+    if os.name == 'nt':
+        import msvcrt
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK if lock else msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB if lock else fcntl.LOCK_UN)
 
 def _log_line(cfg: Config, text: str) -> None:
     path = cfg.resolve('data/logs/auto.log')

@@ -1,0 +1,34 @@
+# Installs Jarbis on a fresh Windows computer (GitHub's own) the way a friend would, then checks it works:
+# the pages, a made-up person's profile, emails, form answers, and a restart into an update.
+name: Windows check
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      JARBIS_HOME: ${{ runner.temp }}\Jarbis
+      JARBIS_PORT: "8011"
+      JARBIS_NO_AUTOSTART: "1"
+      JARBIS_NO_OPEN: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install like a friend would (Windows PowerShell 5.1)
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\windows\install.ps1
+      - name: Check Jarbis on Windows
+        shell: cmd
+        run: |
+          cd /d "%JARBIS_HOME%"
+          copy /y "%GITHUB_WORKSPACE%\installer\ci\smoke.py" smoke.py
+          .venv\Scripts\python.exe smoke.py
+      - name: Show the logs
+        if: always()
+        shell: cmd
+        run: |
+          type "%TEMP%\jarbis-install.log"
+          type "%JARBIS_HOME%\data\logs\jarbis.log"
+          type "%JARBIS_HOME%\data\logs\restarts.log"

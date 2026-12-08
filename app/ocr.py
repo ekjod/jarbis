@@ -1,6 +1,7 @@
 from __future__ import annotations
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Optional, Tuple
@@ -18,6 +19,8 @@ def binary(cfg: Config) -> Path:
     if out.exists() and out.stat().st_mtime >= SOURCE.stat().st_mtime:
         return out
     swiftc = shutil.which('swiftc')
+    if sys.platform != 'darwin':
+        raise OCRUnavailable("reading screenshots works on a Mac only, for now: paste the post's text instead")
     if not swiftc:
         raise OCRUnavailable("screenshots can't be read: the Mac's Swift compiler (Xcode command line tools) isn't installed")
     out.parent.mkdir(parents=True, exist_ok=True)
