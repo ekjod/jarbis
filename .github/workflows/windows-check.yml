@@ -9,7 +9,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     env:
-      JARBIS_HOME: ${{ runner.temp }}\Jarbis
+      JARBIS_HOME: C:\JarbisCheck
       JARBIS_PORT: "8011"
       JARBIS_NO_AUTOSTART: "1"
       JARBIS_NO_OPEN: "1"
