@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Today{% endblock %}
+{% block content %}
+{% if upd and upd.newer %}
+<section class="card alert" id="update">
+  <h2>A new version of Jarbis is ready</h2>
+  <p>Version {{ upd.latest }} (you have {{ upd.version }}).{% if upd.notes %} {{ upd.notes|truncate(300) }}{% endif %}
+    Your profile, CVs and settings stay as they are.</p>
+  {% if upd.running %}<p class="small">Updating… Jarbis restarts by itself in a minute or two.</p>
+  {% else %}<form method="post" action="/update/install"><button>Update now</button></form>{% endif %}
+</section>
+{% endif %}
+{% if not seeded %}
+<section class="card alert">
+  <h2>Import your profile</h2>
+  <p>PROFILE.md hasn't been imported yet. Importing marks every item as verified, with the line it came from.</p>
+  <form method="post" action="/setup/seed"><button>Import PROFILE.md</button></form>
+</section>
+{% endif %}
+
+<h2 class="section-title">Needs you</h2>
+{% set waiting_total = hurdle_count + question_groups + (unseen or 0) + (followups_waiting or 0) + app_counts.get('forms_filled', 0) %}
+{% if waiting_total %}
+<section class="needs">
+  <a class="stat {{ 'hot' if hurdle_count else 'calm' }}" href="/hurdles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <b>{{ hurdle_count }}</b><span>on the hurdle list</span><small>Career sites → Hurdles</small></a>
+  <a class="stat {{ 'hot' if question_groups else 'calm' }}" href="/questions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+    <b>{{ question_groups }}</b><span>question{{ '' if question_groups == 1 else 's' }} waiting for your answer</span><small>answer once, used on every form</small></a>
+  <a class="stat {{ 'hot' if unseen else 'calm' }}" href="#replies"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5.1A8 8 0 1 1 21 12Z"/></svg>
+    <b>{{ unseen or 0 }}</b><span>new replies from recruiters</span><small>below on this page</small></a>
+  <a class="stat {{ 'hot' if followups_waiting else 'calm' }}" href="/applications"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+    <b>{{ followups_waiting or 0 }}</b><span>follow-up drafts in Gmail</span><small>check and send them in Gmail</small></a>
+  {% if app_counts.get('forms_filled') %}<a class="stat hot" href="/hurdles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg>
+    <b>{{ app_counts.forms_filled }}</b><span>filled form(s) or draft(s) to check</span><small>then press Submit</small></a>{% endif %}
+</section>
+{% else %}
+<div class="empty"><div><b>Nothing waiting for you</b>No hurdles, questions, new replies or follow-ups right now.
+  <span class="small">(<a href="/hurdles">{{ hurdle_count }} on the hurdle list</a> · <a href="/questions">{{ question_groups }} questions</a>)</span></div></div>
+{% endif %}
+
+{% if request.query_params.get('error') %}<p class="flash error">{{ request.query_params.get('error') }}</p>{% endif %}
+<section class="card" id="sending">
+  <h2>Application emails</h2>
+  {% include "_email_send_toggle.html" %}
+  <p class="small muted">Switching on sends good matches by themselves within your daily limits and email hours;
+    off, every email waits in Gmail → Drafts for you to press Send.</p>
+</section>
+
+<h2 class="section-title">Key numbers</h2>
+<section class="stats">
+  {% if hand is defined and hand %}
+  <a class="stat" href="/by-hand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/></svg>{% if hand.total %}<b>{{ hand.done }}/{{ hand.total }}</b><span>done by hand today</span><small>{{ hand.applied }} applied · {{ hand.waiting }} more waiting</small>
+    {% else %}<b>{{ [hand.per_day, hand.waiting]|min }}</b><span>to apply by hand today</span><small>LinkedIn, Naukri, iimjobs</small>{% endif %}</a>
+  {% endif %}
+  <a class="stat" href="/applications"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/></svg><b>{{ app_counts.get('email_sent', 0) }}</b><span>emails sent</span><small>{{ app_counts.get('email_drafts', 0) }} draft{{ '' if app_counts.get('email_drafts', 0) == 1 else 's' }} waiting in Gmail</small></a>
+  <a class="stat" href="/jobs?decision=apply"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/></svg><b>{{ counts.jobs_apply }}</b><span>jobs to apply to</span><small>fit 60+</small></a>
+  <a class="stat" href="/jobs?decision=review"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><b>{{ counts.jobs_review }}</b><span>jobs to review</span><small>{{ counts.jobs_skip }} skipped · {{ counts.jobs }} found</small></a>
+</section>
+
+{% if request.query_params.get('msg') %}<p class="flash ok">{{ request.query_params.get('msg') }}</p>{% endif %}
+<section class="card">
+  <h2>Automatic runs</h2>
+  {% if sched.running %}
+  <p>While this dashboard is open, Gmail is scanned every {{ sched.every }} hours ({{ sched.hours }}): new alerts are read,
+    new jobs scored, and email drafts saved for fit-60+ jobs that give an address.{% if not cfg.auto_send_email or cfg.mode == 'trial' %} No email is sent by itself.{% endif %}
+    <b>Next run: {{ sched.next }}.</b>
+    {% if sched.retry %}<span class="warn-text">The last run lost its connection to Gmail, so it will try again at {{ sched.retry }}.</span>{% endif %}</p>
+  {% else %}
+  <p class="warn-text">Automatic runs are off (schedule.enabled in config.yaml).</p>
+  {% endif %}
+  {% if sched.last %}<p class="small muted">Last run: {{ sched.last.started_at|localtime }} · {{ sched.last.status }} · {{ sched.last.summary }}</p>{% endif %}
+  <form method="post" action="/run-now" class="inline"><button class="secondary">Run now</button></form>
+</section>
+
+<section class="card" id="replies">
+  <h2>Replies from recruiters{% if unseen %} · <span class="warn-text">{{ unseen }} new</span>{% endif %}</h2>
+  {% if replies %}
+  {% for r in replies %}
+  <p class="small"><span class="score {{ 'skip' if r.kind == 'rejection' else ('apply' if r.kind in ('interview', 'assessment') else 'review') }}">{{ kind_label.get(r.kind, r.kind) }}</span>
+    <b>{{ r.company or r.from_addr }}</b>{% if r.role_title %} · {{ r.role_title }}{% endif %} · “{{ r.subject }}” <span class="muted">{{ r.received_at|localtime }}</span></p>
+  {% endfor %}
+  {% if unseen %}<form method="post" action="/replies/seen" class="inline"><button class="secondary">Mark all as read</button></form>{% endif %}
+  {% else %}
+  <p class="empty quiet"><span><b>No replies yet</b>Each automatic run looks for mail about your applications: replies to your emails, mail from those companies, and LinkedIn/Naukri updates naming a company you applied to by hand.</span></p>
+  {% endif %}
+  {% if followups_waiting %}<p class="small warn-text">{{ followups_waiting }} follow-up draft{{ '' if followups_waiting == 1 else 's' }} waiting in Gmail (<a href="/applications">Applications</a>).</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Evening summary</h2>
+  <p class="muted">Emailed to you every day at {{ summary_at }} while the dashboard is open.
+    {% if last_summary %}Last: {{ last_summary.created_at|localtime }} · {{ last_summary.status }}{% if last_summary.error %} · {{ last_summary.error }}{% endif %}.{% endif %}
+    <a href="/summaries">See today's summary and past ones</a>.</p>
+</section>
+
+
+<section class="card">
+  <h2>Applications</h2>
+  <p class="muted">{{ app_counts.get('by_hand', 0) }} applied by hand · {{ app_counts.get('email_sent', 0) }} email{{ '' if app_counts.get('email_sent', 0) == 1 else 's' }} sent ·
+    {{ app_counts.get('email_drafts', 0) }} draft{{ '' if app_counts.get('email_drafts', 0) == 1 else 's' }} waiting in Gmail · {{ app_counts.get('blocked', 0) }} blocked
+    (<a href="/applications">Applications</a>).
+    {% if cfg.mode == 'trial' %}Trial mode: Jarbis only saves drafts.{% elif not cfg.auto_send_email %}Emails are drafted; you press Send in Gmail.{% endif %}</p>
+</section>
+
+
+<h2 class="section-title">Your details</h2>
+<section class="stats mini">
+  <a class="stat" href="/profile"><b>{{ counts.profile_items }}</b><span>profile items</span><small>{{ unverified.profile_items }} unverified</small></a>
+  <a class="stat" href="/facts"><b>{{ counts.facts }}</b><span>facts</span><small>{{ unverified.facts }} unverified</small></a>
+  <a class="stat" href="/answers"><b>{{ counts.answers }}</b><span>approved answers</span><small>{{ unverified.answers }} unverified</small></a>
+  <a class="stat" href="/cvs"><b>{{ counts.cvs_uploaded }}/{{ counts.cv_versions }}</b><span>CV files uploaded</span><small>&nbsp;</small></a>
+</section>
+{% if open_items %}
+<section class="card">
+  <h2>Open items</h2>
+  <ol>{% for it in open_items %}<li>{% if it.item_key %}<b>{{ it.item_key }}:</b> {% endif %}{{ it.value }}</li>{% endfor %}</ol>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>CV versions</h2>
+  <ul class="plain">
+    {% for c in cvs %}
+      <li><a href="/cvs#cv-{{ c.label }}">{{ c.display_name }}</a>
+        {% if c.file_path %}<span class="badge ok">uploaded</span>{% else %}<span class="badge warn">not uploaded</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Recent activity</h2>
+  {% with rows = recent %}{% include "_audit_list.html" %}{% endwith %}
+  <p><a href="/audit">Full audit log →</a></p>
+</section>
+{% endblock %}

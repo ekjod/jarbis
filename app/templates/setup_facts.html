@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Setup · check your facts{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<section class="card">
+  <h2>Check every line</h2>
+  <p class="muted">These are the lines Claude copied from your CV. Jarbis will only ever use what you keep here (and
+    your answers on the next page). Untick anything wrong, out of date or that you'd rather not use; correct any line
+    in its box.</p>
+  {% if flagged %}<p class="warn-text small">{{ flagged }} line{{ '' if flagged == 1 else 's' }} couldn't be found word
+    for word in your CV, so {{ 'it is' if flagged == 1 else 'they are' }} unticked: tick only if {{ 'it is' if flagged == 1 else 'they are' }} right.</p>{% endif %}
+  <p><a href="/setup">← back to Setup</a></p>
+</section>
+<form method="post" action="/setup/facts">
+{% for group, rs in groups.items() %}
+<section class="card">
+  <h3>{{ group }}</h3>
+  <table class="mini" style="width:100%">
+    {% for r in rs %}
+    <tr>
+      <td style="width:2em"><input type="checkbox" name="keep" value="{{ r.key }}" {{ 'checked' if r.found }} aria-label="Keep this line"></td>
+      <td style="width:9em" class="small muted">{{ r.label }}{% if not r.found %}<br><span class="warn-text">not in the CV word for word</span>{% endif %}</td>
+      <td>{% if r.value|length > 90 %}<textarea name="val:{{ r.key }}" rows="2" style="width:100%">{{ r.value }}</textarea>{% else %}<input name="val:{{ r.key }}" value="{{ r.value }}" style="width:100%">{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endfor %}
+<section class="card"><button {{ 'disabled' if not can_write }}>Keep the ticked lines</button></section>
+</form>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <p class="muted">Companies whose career pages are checked at {{ cfg.careers.check_times|join(' and ') }} while the
+    dashboard is open: your {{ cfg.person.college ~ ' ' if cfg.person.college }}placement recruiters and the PROFILE.md targets. Jobs are read from public
+    feeds (Greenhouse, Lever, Ashby, Workday) or the company's own careers page, politely (one request every
+    {{ cfg.careers.per_host_seconds|round(1) }} s per site, robots.txt obeyed). Only jobs in your role families are kept,
+    and they're scored like every other job: <a href="/jobs">see them in Jobs</a>
+    ({{ jobs_from }} open). LinkedIn, Naukri and iimjobs are never opened.</p>
+  <p class="small">{{ total }} companies ·
+    {% for k, label in [('greenhouse', 'Greenhouse'), ('lever', 'Lever'), ('ashby', 'Ashby'), ('workday', 'Workday'), ('html', 'own careers page'), ('none', 'no feed found'), ('unknown', 'not looked up yet')] %}
+      {% if counts.get(k) %}<a href="/companies?ats={{ k }}">{{ counts[k] }} {{ label }}</a> · {% endif %}
+    {% endfor %}
+  </p>
+  {% if prog.running %}
+    <p class="warn-text small">{{ 'Looking up feeds' if prog.kind == 'find' else 'Checking feeds' }} now…
+      {% if prog.tried %}{{ prog.tried }} looked up, {{ prog.found or 0 }} found.{% endif %}
+      {% if prog.companies %}{{ prog.companies }} checked, {{ prog.new or 0 }} new jobs.{% endif %} Reload to see progress.</p>
+  {% elif last %}
+    <p class="small muted">Last check {{ last.started_at|localtime }} ({{ last.trigger }}): {{ last.text or last.status }}</p>
+  {% endif %}
+  <div class="meta">
+    <form method="post" action="/companies/run" class="inline"><input type="hidden" name="what" value="check"><button class="badge ok">Check all now</button></form>
+    <form method="post" action="/companies/run" class="inline"><input type="hidden" name="what" value="find"><button class="badge" title="Tries Greenhouse, Lever and Ashby under each company's name, and reads careers pages for job-board links (about half an hour)">Look up feeds for all</button></form>
+    <form method="post" action="/companies/find-with-claude" class="inline"><button class="badge ok" title="Claude searches the web for each company's careers site and job board, then each one is checked (about 2 cents a company)">Find feeds with Claude</button></form>
+    <form method="post" action="/companies/import" class="inline"><button class="badge" title="{{ xlsx_name }} and PROFILE.md">{{ 'Import / refresh the company list' if xlsx_exists else 'Import from PROFILE.md' }}</button></form>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="/companies" class="inline">
+    <input name="q" value="{{ q }}" placeholder="Company or sector">
+    <select name="status"><option value="">any status</option>
+      {% for k in ['ok', 'unchecked', 'no_feed', 'blocked', 'error'] %}<option value="{{ k }}" {{ 'selected' if status == k }}>{{ k|replace('_', ' ') }} ({{ statuses.get(k, 0) }})</option>{% endfor %}
+    </select>
+    <input type="hidden" name="ats" value="{{ ats }}">
+    <button class="badge">Filter</button> {% if q or status or ats %}<a href="/companies" class="small">clear</a>{% endif %}
+  </form>
+  <details class="edit"><summary>Add a company</summary>
+    <form method="post" action="/companies/add"><input name="name" placeholder="Company name" required>
+      <input name="careers_url" placeholder="Careers page link (optional)" style="width:50%"> <button class="badge ok">Add</button></form>
+  </details>
+</section>
+
+<section class="card">
+  {% for c in rows %}
+  <div class="item" id="co-{{ c.id }}">
+    <div class="q">{% if c.status == 'ok' %}<span class="score apply">{{ c.jobs_kept }} job{{ '' if c.jobs_kept == 1 else 's' }}</span>{% elif c.status in ('error', 'blocked') %}<span class="score skip">{{ c.status }}</span>{% endif %}
+      {{ c.name }}{% if not c.enabled %} <span class="chip">off</span>{% endif %}</div>
+    <div class="chips">
+      {% if c.sector %}<span class="chip">{{ c.sector }}</span>{% endif %}
+      <span class="chip {{ 'cv' if c.source == 'profile' else '' }}">{{ {'placements': 'placement recruiter', 'profile': 'PROFILE.md target', 'me': 'added by you'}.get(c.source, c.source) }}</span>
+      <span class="chip sim">{{ {'greenhouse': 'Greenhouse', 'lever': 'Lever', 'ashby': 'Ashby', 'workday': 'Workday', 'html': 'own careers page', 'none': 'no feed found', 'unknown': 'not looked up yet'}.get(c.ats, c.ats) }}{% if c.board %}: {{ c.board }}{% endif %}</span>
+      {% if c.detected_by and c.detected_by not in ('me', 'seed') %}<span class="chip {{ 'sim' if 'check' in c.detected_by else '' }}">found by {{ c.detected_by }}</span>{% endif %}
+    </div>
+    <div class="meta">
+      {% if c.careers_url %}<a href="{{ c.careers_url }}" target="_blank" rel="noopener">careers page</a>{% endif %}
+      {% if c.jobs_kept %}<a href="/jobs?decision=all&q={{ c.name|urlencode }}">its jobs</a>{% endif %}
+      {% if c.last_checked_at %}<span>checked {{ c.last_checked_at|localtime }} · {{ c.jobs_seen }} on the feed</span>{% endif %}
+      {% if c.status == 'ok' and c.ats == 'html' and not c.jobs_seen %}<span class="warn-text">no jobs readable on that page: check it by hand, or paste its job-board link</span>{% endif %}
+      {% if c.last_error %}<span class="warn-text">{{ c.last_error }}</span>{% endif %}
+      {% if c.ats not in ('none', 'unknown') %}<form method="post" action="/companies/{{ c.id }}/check" class="inline"><input type="hidden" name="back" value="/companies?q={{ q|urlencode }}#co-{{ c.id }}"><button class="badge">Check now</button></form>{% endif %}
+      <details class="edit"><summary>Change feed</summary>
+        <form method="post" action="/companies/{{ c.id }}">
+          <input type="hidden" name="back" value="/companies?q={{ q|urlencode }}&status={{ status }}&ats={{ ats }}">
+          <select name="ats">{% for k in ['greenhouse', 'lever', 'ashby', 'workday', 'html', 'none', 'unknown'] %}<option value="{{ k }}" {{ 'selected' if c.ats == k }}>{{ k }}</option>{% endfor %}</select>
+          <input name="board" value="{{ c.board or '' }}" placeholder="board name (Greenhouse / Lever / Ashby)">
+          <input name="careers_url" value="{{ c.careers_url or '' }}" placeholder="careers page / Workday link" style="width:40%">
+          <label class="small"><input type="checkbox" name="enabled" value="1" {{ 'checked' if c.enabled }}> check this company</label>
+          <button class="badge ok">Save</button>
+        </form>
+      </details>
+    </div>
+  </div>
+  {% else %}
+  <p class="empty quiet"><span><b>No companies yet</b>Press “Import / refresh the company list”.</span></p>
+  {% endfor %}
+</section>
+{% endblock %}

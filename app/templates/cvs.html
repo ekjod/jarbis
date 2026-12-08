@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}CVs{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if ok %}<p class="flash ok">{{ ok }}</p>{% endif %}
+<p class="muted">Each version is stored as the real PDF and attached as-is; it's never retyped. Whichever version is used, recruiters see it as <code>{{ cfg.cv_file_name }}</code> (the stored names below only tell the versions apart). Until a version is uploaded, applications use General.</p>
+{% for c in cvs %}
+<section class="card" id="cv-{{ c.label }}">
+  <h2>{{ c.display_name }}</h2>
+  <p class="muted">Stored as <code>{{ c.file_name }}</code> · recruiters see <code>{{ cfg.cv_file_name }}</code>{% if c.notes %} · {{ c.notes }}{% endif %}</p>
+  <p><b>Use for:</b> {{ (c.role_families|fromjson)|join(' · ') }}</p>
+  {% if c.file_path %}
+    <p><span class="badge ok">uploaded</span>
+      {{ c.page_count }} page{{ '' if c.page_count == 1 else 's' }} · {{ c.uploaded_at|localtime }} · from <code>{{ c.original_name }}</code>
+      · sha256 <code>{{ c.sha256[:12] }}</code> · <a href="/cvs/{{ c.label }}/file" target="_blank" rel="noopener">open PDF</a></p>
+    <details><summary>Extracted text ({{ c.text_content|length }} characters)</summary><pre class="cvtext">{{ c.text_content }}</pre></details>
+  {% else %}
+    <p><span class="badge warn">not uploaded</span></p>
+  {% endif %}
+  <form method="post" action="/cvs/{{ c.label }}/upload" enctype="multipart/form-data" class="upload">
+    <label>{{ 'Replace the' if c.file_path else 'Upload a' }} PDF <input type="file" name="file" accept="application/pdf,.pdf" required></label>
+    <button>Upload</button>
+  </form>
+  <details class="edit">
+    <summary>Edit when to use this CV</summary>
+    <form method="post" action="/cvs/{{ c.label }}/rules">
+      <label>Role families (separate with ;) <textarea name="role_families" rows="3">{{ (c.role_families|fromjson)|join('; ') }}</textarea></label>
+      <label>Notes <input name="notes" value="{{ c.notes or '' }}"></label>
+      <button>Save</button>
+    </form>
+  </details>
+</section>
+{% endfor %}
+{% endblock %}

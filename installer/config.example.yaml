@@ -1,0 +1,55 @@
+# Jarbis settings for a new person (made by the installer; 8 Dec 2026, overhaul Stage 2 step 4).
+# Setup (http://127.0.0.1:8000/setup) fills in your Gmail address below. Change a value by editing just its line.
+mode: trial                 # trial = applications are drafted; nothing is sent by itself
+fit_threshold: 60           # jobs scoring 60+ fit you
+review_threshold: 45        # 45–59 go to a review list; below 45 are skipped (the reason is kept)
+daily_cap: 15               # most applications a day
+daily_cap_after_first_week: 30
+career_sites_submit: you    # career-site forms are filled and left open; you press Submit
+auto_send_email: false      # application emails are saved as drafts in your Gmail; you press Send
+max_job_age_days: 30
+timezone: Asia/Kolkata
+
+addresses:
+  send_from: you@gmail.com            # set by Setup's Gmail step
+  daily_summary_to: you@gmail.com     # set by Setup's Gmail step
+
+test_mode:
+  enabled: false                      # while true, every outgoing email goes to the address below instead
+  email_recipient: you@gmail.com      # set by Setup's Gmail step
+
+gmail:                 # job alerts are read over IMAP with an app password (secrets/gmail.env, made by Setup)
+  accounts:
+    - name: main
+      address: you@gmail.com          # set by Setup's Gmail step
+      credentials_file: secrets/gmail.env
+  alert_senders:       # an address, or a domain that matches any address at it
+    linkedin: [jobalerts-noreply@linkedin.com, jobs-noreply@linkedin.com]
+    naukri: [naukri.com]
+    iimjobs: [info@iimjobs.com, iimjobs.com]
+    indeed: [donotreply@match.indeed.com, indeed.com]
+    internshala: [internshala.com]
+    instahyre: [instahyre.com]
+    hirist: [hirist.tech, hirist.com]
+    foundit: [foundit.in]
+    shine: [shine.com]
+
+paths:
+  database: data/app.db
+  cvs_dir: data/cvs
+  profile_dir: profile        # everything about you: made by Setup
+
+ai:
+  default_route: plan         # until you choose your AI in Setup (Settings → Your AI)
+
+search:
+  provider: none
+
+server:
+  host: 127.0.0.1             # only this computer can open it
+  port: 8000
+
+browser:
+  profile_dir: data/browser-profile   # Jarbis's own Chrome profile: sign in to career sites here once, yourself
+  channel: chrome                     # your installed Google Chrome
+  auto_open: false

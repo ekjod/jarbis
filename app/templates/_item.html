@@ -1,0 +1,26 @@
+<div class="item depth-{{ it.depth }}{{ '' if it.verified else ' unverified' }}" id="profile_item-{{ it.id }}">
+  <div class="line">
+    {% if it.item_key %}<span class="key">{{ it.item_key }}</span>{% endif %}
+    <span class="value">{{ it.value }}</span>
+  </div>
+  <div class="meta">
+    <button type="button" class="badge {{ 'ok' if it.verified else 'warn' }}" title="Tap to toggle"
+            hx-post="/profile/items/{{ it.id }}/verify" hx-target="#profile_item-{{ it.id }}" hx-swap="outerHTML">{{ 'verified' if it.verified else 'unverified' }}</button>
+    <span class="src">{{ it.source }}{% if it.source_line %} · line {{ it.source_line }}{% endif %}</span>
+    <details class="edit">
+      <summary>Edit</summary>
+      <form method="post" action="/profile/items/{{ it.id }}"
+            hx-post="/profile/items/{{ it.id }}" hx-target="#profile_item-{{ it.id }}" hx-swap="outerHTML">
+        <label>Key <input name="item_key" value="{{ it.item_key or '' }}"></label>
+        <label>Value <textarea name="value" rows="{{ [2, (it.value|length // 55) + 1 + it.value.count('\n')]|max }}">{{ it.value }}</textarea></label>
+        <label class="check"><input type="checkbox" name="verified" value="1" {{ 'checked' if it.verified }}> verified</label>
+        <button>Save</button>
+      </form>
+      <form method="post" action="/profile/items/{{ it.id }}/delete"
+            hx-post="/profile/items/{{ it.id }}/delete" hx-target="#profile_item-{{ it.id }}" hx-swap="outerHTML"
+            hx-confirm="Remove this item from your profile?">
+        <button class="danger">Remove</button>
+      </form>
+    </details>
+  </div>
+</div>

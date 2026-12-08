@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Setup · a few questions{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<section class="card">
+  <h2>A few questions</h2>
+  <p class="muted">What application forms ask that a CV doesn't say. Leave a question blank if you'd rather answer it
+    case by case: forms that ask it come to your Questions page. Boxes already filled come from the lines you kept;
+    check them. ID and bank numbers (Aadhaar, PAN, passport number, bank details) are never asked or stored.</p>
+  <p><a href="/setup">← back to Setup</a></p>
+</section>
+<form method="post" action="/setup/details">
+{% for title, qs in questions %}
+<section class="card">
+  <h3>{{ title }}</h3>
+  <table class="mini" style="width:100%">
+  {% for key, label, kind, help in qs %}
+    <tr>
+      <td style="width:40%"><label for="q-{{ key }}">{{ label }}</label>{% if help %}<br><span class="small muted">{{ help }}</span>{% endif %}</td>
+      <td>
+      {% if kind == 'families' %}
+        {% for fk, fl in families %}<label style="display:block"><input type="checkbox" name="families" value="{{ fk }}" {{ 'checked' if fk in (values.families or []) }}> {{ fl }}</label>{% endfor %}
+      {% elif kind == 'yesno' %}
+        <select id="q-{{ key }}" name="{{ key }}">{% for o in ['', 'Yes', 'No'] %}<option value="{{ o }}" {{ 'selected' if values[key] == o }}>{{ o or '—' }}</option>{% endfor %}</select>
+      {% elif kind.startswith('choice:') %}
+        <select id="q-{{ key }}" name="{{ key }}">{% for o in kind[7:].split('|') %}<option value="{{ o }}" {{ 'selected' if values[key] == o }}>{{ o or '—' }}</option>{% endfor %}</select>
+      {% else %}
+        <input id="q-{{ key }}" name="{{ key }}" value="{{ values[key] or '' }}" {{ 'inputmode=decimal' if kind == 'number' }} style="width:100%">
+        {% if key in suggested and suggested[key] == values[key] %}<span class="small muted">worked out from your CV: check it</span>{% endif %}
+      {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </table>
+</section>
+{% endfor %}
+<section class="card"><button {{ 'disabled' if not can_write }}>Save my answers</button></section>
+</form>
+{% endblock %}

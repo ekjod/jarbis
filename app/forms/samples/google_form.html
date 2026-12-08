@@ -1,0 +1,32 @@
+<!doctype html><html><head><title>Category Manager (B2C) - Test Co - Google Forms</title><meta charset="utf-8"></head>
+<body><div style="background:#fde68a;padding:8px;font:14px sans-serif">Sample Google Form for the Job Assistant demo. Nothing here is sent anywhere.</div><form action="https://docs.google.com/forms/u/0/d/e/x/formResponse" onsubmit="window.SUBMITTED = true; return false;">
+<div id="page1">
+ <div role="listitem"><div><div role="heading">Full Name<span aria-label="Required question"> *</span></div></div><input type="text" aria-required="true"></div>
+ <div role="listitem"><div><div role="heading">Email<span aria-label="Required question"> *</span></div></div><input type="email"></div>
+ <div role="listitem"><div><div role="heading">Mobile Number (10 digits)<span aria-label="Required question"> *</span></div></div><input type="text"></div>
+ <div role="listitem"><div><div role="heading">Total work experience (in years)<span aria-label="Required question"> *</span></div></div><input type="number"></div>
+ <div role="listitem"><div><div role="heading">Are you willing to relocate?<span aria-label="Required question"> *</span></div></div>
+   <div role="radiogroup"><div role="radio" data-value="Yes" aria-checked="false" onclick="sel(this)">Yes</div><div role="radio" data-value="No" aria-checked="false" onclick="sel(this)">No</div></div></div>
+ <div role="listitem"><div><div role="heading">Notice period<span aria-label="Required question"> *</span></div></div>
+   <div role="listbox" id="lb" onclick="document.getElementById('pop').style.display='block'"><div role="option" data-value="Choose">Choose</div><div role="option" data-value="Immediate">Immediate</div><div role="option" data-value="30 days">30 days</div><div role="option" data-value="60 days">60 days</div></div></div>
+ <div role="listitem"><div><div role="heading">Graduation percentage</div></div><input type="text"></div>
+ <div role="button" id="next" onclick="go()">Next</div>
+</div>
+<div id="pop" style="display:none;position:absolute;top:0;left:400px;background:#fff">
+  <div role="option" data-value="Immediate" onclick="pick(this)">Immediate</div><div role="option" data-value="30 days" onclick="pick(this)">30 days</div></div>
+<div id="page2" style="display:none">
+ <div role="listitem"><div><div role="heading">Gender</div></div>
+   <div role="radiogroup"><div role="radio" data-value="Female" aria-checked="false" onclick="sel(this)">Female</div><div role="radio" data-value="Male" aria-checked="false" onclick="sel(this)">Male</div></div></div>
+ <div role="listitem"><div><div role="heading">Upload your resume<span aria-label="Required question"> *</span></div></div><div role="button">Add file</div></div>
+ <div role="listitem"><div><div role="heading">Why do you want to work in category management?<span aria-label="Required question"> *</span></div></div><textarea></textarea></div>
+ <div role="button" id="back">Back</div><div role="button" id="submit" onclick="window.SUBMITTED = true">Submit</div>
+</div>
+</form>
+<script>
+window.SUBMITTED = false;
+function sel(el){ for (const r of el.parentElement.querySelectorAll('[role=radio]')) r.setAttribute('aria-checked','false'); el.setAttribute('aria-checked','true'); }
+function pick(el){ window.NOTICE = el.getAttribute('data-value'); document.getElementById('pop').style.display='none'; }
+function go(){ const ph = document.querySelectorAll('#page1 input')[2].value;
+  if (!/^\d{10}$/.test(ph)) { const a = document.createElement('div'); a.setAttribute('role','alert'); a.textContent='Enter 10 digits'; document.body.appendChild(a); return; }
+  document.getElementById('page1').style.display='none'; document.getElementById('page2').style.display='block'; }
+</script></body></html>

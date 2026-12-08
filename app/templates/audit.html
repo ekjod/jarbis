@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="card">
+  <form method="get" action="/audit" class="inline">
+    <label>Action
+      <select name="action">
+        <option value="">All</option>
+        {% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Filter</button>
+  </form>
+  {% include "_audit_list.html" %}
+</section>
+{% endblock %}

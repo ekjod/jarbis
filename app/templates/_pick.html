@@ -1,0 +1,47 @@
+<div class="item pick{{ ' done' if p.pick_state != 'todo' }}" id="pick-{{ p.pick_id }}">
+  <div class="q">
+    <span class="num">{{ p.position }}</span>
+    <span class="score apply" title="fit score">{{ p.fit_score }}</span>
+    {{ p.role_title }}
+  </div>
+  <div>{{ p.company or 'Company not shown' }}{% if p.location %} · {{ p.location }}{% endif %}</div>
+  <div class="chips">
+    <span class="chip">{{ p.site_name }}</span>
+    {% if p.role_family %}<span class="chip">{{ fam_labels.get(p.role_family, p.role_family) }}</span>{% endif %}
+    {% if p.work_mode %}<span class="chip">{{ p.work_mode }}</span>{% endif %}
+    {% if p.experience_text %}<span class="chip" title="For information only: it never lowers the score">asks {{ p.experience_text }}</span>{% endif %}
+    {% if p.salary_text %}<span class="chip">{{ p.salary_text }}</span>{% endif %}
+    <span class="chip" title="How long ago an alert first showed this job">posted {{ p|agewindow }} ago</span>
+  </div>
+  {% if p.pick_state == 'todo' %}
+  <div class="meta">
+    <a class="open" href="{{ p.source_url }}" target="_blank" rel="noopener">{{ p.open_label }} ↗</a>
+    {% if p.cv %}<span>CV: <a href="/cvs/{{ p.cv.label }}/file" target="_blank" rel="noopener" title="Opens the file; it saves as {{ cfg.cv_file_name }}">{{ p.cv.display_name }}</a></span>
+    {% else %}<span class="warn-text">No CV file uploaded yet</span>{% endif %}
+    <span>Expected CTC, number:
+      <button type="button" class="copy" data-copy="{{ p.ctc.number }}" title="Tap to copy">{{ p.ctc.number }}</button>
+      <span class="muted">({{ p.ctc.why }})</span></span>
+  </div>
+  <div class="meta acts">
+    <form method="post" action="/by-hand/{{ p.pick_id }}/applied" class="inline"
+          hx-post="/by-hand/{{ p.pick_id }}/applied" hx-target="#pick-{{ p.pick_id }}" hx-swap="outerHTML">
+      <button class="act ok" title="You applied on the site (now or earlier)">Applied</button></form>
+    <form method="post" action="/by-hand/{{ p.pick_id }}/closed" class="inline"
+          hx-post="/by-hand/{{ p.pick_id }}/closed" hx-target="#pick-{{ p.pick_id }}" hx-swap="outerHTML">
+      <button class="act" title="The job is no longer accepting applications">Closed</button></form>
+    <form method="post" action="/by-hand/{{ p.pick_id }}/dismissed" class="inline"
+          hx-post="/by-hand/{{ p.pick_id }}/dismissed" hx-target="#pick-{{ p.pick_id }}" hx-swap="outerHTML">
+      <button class="act" title="Don't show this job again">Not for me</button></form>
+  </div>
+  {% else %}
+  <div class="meta">
+    <span class="badge {{ 'ok' if p.pick_state == 'applied' else 'warn' }}">{{ p.state_label }}</span>
+    <span>{{ p.acted_at|localtime }}</span>
+    <a href="{{ p.source_url }}" target="_blank" rel="noopener">{{ 'the email' if p.from_email else 'the job' }}</a>
+    <form method="post" action="/by-hand/{{ p.pick_id }}/undo" class="inline"
+          hx-post="/by-hand/{{ p.pick_id }}/undo" hx-target="#pick-{{ p.pick_id }}" hx-swap="outerHTML">
+      <button class="act">Undo</button></form>
+  </div>
+  {% endif %}
+</div>
+{% if oob %}<b id="hand-progress" hx-swap-oob="true">{{ hand.done }} of {{ hand.total }} done</b>{% endif %}

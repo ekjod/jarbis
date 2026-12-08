@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Summaries{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <h2>Today so far</h2>
+  <p class="muted">Emailed every evening at {{ at }} to {{ to }} while the dashboard is open (SPEC §10). It only ever goes to your own address.</p>
+  <p><b>{{ preview_subject }}</b></p>
+  <pre class="small" style="white-space:pre-wrap">{{ preview_body }}</pre>
+  <form method="post" action="/summary/send" class="inline"><button class="secondary">Email it to me now</button></form>
+</section>
+
+<section class="card">
+  <h2>Sent summaries</h2>
+  {% for s in rows %}
+  <details class="edit" {{ 'open' if show == s.id }}><summary>{{ s.created_at|localtime }} · {{ s.status }} · {{ s.subject }}</summary>
+    {% if s.error %}<p class="small warn-text">{{ s.error }}</p>{% endif %}
+    <pre class="small" style="white-space:pre-wrap">{{ s.body }}</pre></details>
+  {% else %}
+  <p class="empty quiet"><span><b>No summaries yet</b>The first one goes out at {{ at }}.</span></p>
+  {% endfor %}
+</section>
+{% endblock %}

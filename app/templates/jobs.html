@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <h2>Jobs from your Gmail alerts</h2>
+  <p class="muted">Read from LinkedIn, Naukri, iimjobs, Indeed and other alert emails. Links are cleaned of tracking and sign-in tokens. LinkedIn and Naukri pages are never opened, so their job descriptions show as "not available".</p>
+  {% if gmail_ready %}
+  <form method="post" action="/jobs/scan" class="inline">
+    <button>Scan Gmail now</button>
+    <label class="check"><input type="checkbox" name="dry_run" value="1"> dry run (save nothing)</label>
+  </form>
+  {% else %}
+  <p class="flash error">Gmail isn't set up yet: add an app password to secrets/gmail.env.</p>
+  {% endif %}
+  <p class="small muted">Alert emails so far:
+    {% for st, n in email_counts.items() %}{{ n }} {{ st.replace('_', ' ') }}{{ ' · ' if not loop.last }}{% else %}none yet{% endfor %}</p>
+</section>
+
+<section class="card">
+  <nav class="tabs">
+    {% for key, label in [('apply', 'Apply (60+)'), ('review', 'Review (45–59 or flagged)'), ('in_progress', 'In progress'), ('applied', 'Applied'), ('removed', 'Removed'), ('skip', 'Skipped'), ('all', 'All')] %}
+    <a href="/jobs?decision={{ key }}&site={{ site }}&family={{ family }}&q={{ q|urlencode }}&sort={{ sort }}"
+       class="{{ 'on' if decision == key }}">{{ label }} <b>{{ tab_counts.get(key, 0) }}</b></a>
+    {% endfor %}
+    {% if tab_counts.get('unscored') %}<a href="/jobs?decision=unscored" class="{{ 'on' if decision == 'unscored' }}">Not scored <b>{{ tab_counts.unscored }}</b></a>{% endif %}
+  </nav>
+  <form method="get" action="/jobs" class="inline">
+    <input type="hidden" name="decision" value="{{ decision }}">
+    <label>Search <input name="q" value="{{ q }}" placeholder="title, company or city"></label>
+    <label>Role family
+      <select name="family"><option value="">All</option>
+        {% for k, v in fam_labels.items() %}<option value="{{ k }}" {{ 'selected' if k == family }}>{{ v }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Source
+      <select name="site"><option value="">All</option>
+        {% for s in sites %}<option value="{{ s }}" {{ 'selected' if s == site }}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Sort
+      <select name="sort"><option value="score" {{ 'selected' if sort == 'score' }}>best fit</option>
+        <option value="new" {{ 'selected' if sort == 'new' }}>newest</option></select>
+    </label>
+    <button>Filter</button>
+  </form>
+  <form method="post" action="/jobs/score" class="inline"><button class="secondary" title="After editing fit_rules.yaml">Re-score all jobs</button></form>
+  <p class="small muted">{{ total }} job{{ '' if total == 1 else 's' }}{% if total > jobs|length %} (showing the first {{ jobs|length }}){% endif %}.
+    Experience asked for is shown but never lowers the score. LinkedIn, Naukri and iimjobs jobs are applied to by hand (marked <i>manual</i>); the best of them each day are on the <a href="/by-hand">LNI</a> list.</p>
+  {% for j in jobs %}
+  <div class="item" id="job-{{ j.id }}">
+    <div class="q">
+      {% if j.fit_score is not none %}<span class="score {{ j.fit_decision }}" title="fit score">{{ j.fit_score }}</span>{% endif %}
+      {{ j.role_title }}
+    </div>
+    <div>{{ j.company or 'Company not shown' }}{% if j.location %} · {{ j.location }}{% endif %}</div>
+    <div class="chips">
+      <span class="chip">{{ j.platform|replace('_', ' ') }}</span>
+      {% for s in sources.get(j.id, []) if s.source == 'web_search' %}{% if loop.first %}<span class="st {{ 'st-sent' if 'page text' in (s.evidence or '') else 'st-uncertain' }}" title="{{ s.evidence }}">address in {{ 'the page text' if 'page text' in (s.evidence or '') else 'search result text only' }}</span>{% endif %}{% endfor %}
+      {% if j.manual %}<span class="chip sim" title="Never automated: apply on the site yourself">manual</span>{% endif %}
+      {% set ap = applied.get(j.id) %}
+      {% if j.id in busy %}<span class="st st-busy" title="Waiting in line or being filled in the Jarbis browser">filling…</span>{% endif %}
+      {% if ap and ap.state == 'submitted' %}<span class="st st-sent">applied</span>
+      {% elif ap and ap.hurdle_reason == 'filled for you to submit' %}<span class="st st-waiting" title="Open it from Hurdles and press Submit">filled: waiting for your Submit</span>
+      {% elif ap and ap.state == 'blocked' %}<a class="st st-blocked" href="/hurdles" title="What's needed is in Career sites → Hurdles">stopped: {{ (ap.hurdle_type or 'needs you').replace('_', ' ') }}</a>
+      {% elif ap and ap.state in ('draft', 'ready') %}<span class="st st-draft">{{ 'email ' if ap.method == 'email' }}{{ 'filled' if ap.state == 'draft' and ap.method != 'email' else ap.state }}</span>
+      {% elif ap and ap.state == 'uncertain' %}<span class="st st-uncertain">submit not confirmed</span>
+      {% elif j.status == 'applied' %}<span class="st st-sent">applied</span>
+      {% elif j.status == 'drafted' %}<span class="st st-draft">email drafted</span>
+      {% elif j.status == 'closed' %}<span class="st st-closed" title="You marked it on the LNI list">closed</span>
+      {% elif j.status == 'dismissed' %}<span class="st st-closed" title="You removed it">removed</span>
+      {% elif j.status == 'expired' %}<span class="st st-expired">expired</span>{% endif %}
+      {% if j.role_family %}<span class="chip">{{ fam_labels.get(j.role_family, j.role_family) }}</span>{% endif %}
+      {% if j.cv_label and j.fit_decision != 'skip' %}<span class="chip cv" title="CV version for this role family">CV: {{ cv_names.get(j.cv_label, j.cv_label) }}</span>{% endif %}
+      {% if j.work_mode %}<span class="chip">{{ j.work_mode }}</span>{% endif %}
+      {% if j.experience_text %}<span class="chip" title="For information only">{{ j.experience_text }}</span>{% endif %}
+      {% if j.salary_text %}<span class="chip">{{ j.salary_text }}</span>{% endif %}
+      <span class="chip" title="Posted between these many hours ago (the alert's time filter and when it was sent)">posted {{ j|agewindow }} ago</span>
+      <span class="chip">JD: {{ j.jd_status.replace('_', ' ') }}</span>
+    </div>
+    {% if j.reasons %}<p class="small {{ 'warn-text' if j.fit_decision != 'apply' }}">{{ j.reasons|join(' · ') }}</p>{% endif %}
+    <div class="meta">
+      {% if j.source_url.startswith('https://mail.google.com/') %}
+      <a href="{{ j.source_url }}" target="_blank" rel="noopener" title="This job has no public page; the details are in the email">open the email</a>
+      {% else %}
+      <a href="{{ j.source_url }}" target="_blank" rel="noopener">open job</a>
+      {% endif %}
+      {% if j.apply_email %}<span title="Written in the job description">CVs to: {{ j.apply_email }}</span>
+        {% if applied.get(j.id) %}<a href="/applications">{{ 'email ' if applied[j.id].method == 'email' }}{{ applied[j.id].state }}</a>
+        {% elif j.fit_decision != 'skip' and j.status == 'new' %}
+        <form method="post" action="/applications/draft" class="inline"><input type="hidden" name="job_id" value="{{ j.id }}">
+          <input type="hidden" name="back" value="/jobs?decision={{ decision }}#job-{{ j.id }}"><button class="badge ok">Draft email</button></form>
+        {% endif %}
+      {% endif %}
+      {% if not j.apply_email and j.apply_method in form_methods and (j.apply_url or j.source_url) %}
+        {% if applied.get(j.id) %}<a href="/applications/{{ applied[j.id].id }}/form">form: {{ 'filled' if applied[j.id].state == 'draft' else applied[j.id].state }}</a>
+        {% elif j.status == 'new' %}
+        <form method="post" action="/jobs/{{ j.id }}/fill" class="inline"><input type="hidden" name="back" value="/jobs?decision={{ decision }}">
+          <button class="badge ok" title="Opens the form in the Jarbis browser and fills it; never submits">Fill form</button></form>
+        {% endif %}
+      {% endif %}
+      {% if j.status == 'dismissed' %}
+        <form method="post" action="/jobs/{{ j.id }}/restore" class="inline"><input type="hidden" name="back" value="/jobs?decision={{ decision }}">
+          <button class="badge">Put back</button></form>
+      {% elif j.status != 'applied' and not (ap and ap.state == 'submitted') %}
+        <form method="post" action="/jobs/{{ j.id }}/remove" class="inline"><input type="hidden" name="back" value="/jobs?decision={{ decision }}">
+          <button class="badge" title="Not for me: off these lists and out of every queue">Remove</button></form>
+      {% endif %}
+      {% if j.breakdown %}<details class="edit"><summary>Why {{ j.fit_score }}</summary>
+        <table class="mini">{% for b in j.breakdown %}<tr><td>{{ b.part }}</td><td>{{ b.points }}/{{ b.max }}</td><td class="small">{{ b.evidence }}</td></tr>{% endfor %}</table>
+      </details>{% endif %}
+      {% if j.jd_text %}<details class="edit"><summary>Job description</summary><p class="small" style="white-space:pre-line">{{ j.jd_text }}</p></details>{% endif %}
+      {% set srcs = sources.get(j.id, []) %}
+      {% if srcs|length > 1 %}<span>seen in {{ srcs|length }} alerts</span>{% endif %}
+      <details class="edit"><summary>Evidence</summary>
+        {% for s in srcs %}<p class="small muted">{{ s.source }} · {{ s.seen_at|localtime }}<br>{{ s.evidence }}</p>{% endfor %}
+      </details>
+    </div>
+  </div>
+  {% else %}
+  <p class="empty quiet"><span><b>No jobs here</b>{% if decision != "all" %}<a href="/jobs?decision=all">See all jobs</a>, or {% endif %}press "Scan Gmail now".</span></p>
+  {% endfor %}
+</section>
+
+{% if unknown %}
+<section class="card">
+  <h2>Alerts we couldn't read yet</h2>
+  <p class="muted small">These stay unlabelled in Gmail, so they'll be picked up again once a parser for their format exists.</p>
+  <ul class="plain">{% for e in unknown %}<li>{{ e.received_at|localtime }} · {{ e.sender }} · {{ e.subject }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

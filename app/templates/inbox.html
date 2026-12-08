@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Mail and forms{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <h2>Add a job or an application link</h2>
+  <form method="post" action="/inbox/add" id="addform">
+    <fieldset class="picker">
+      <legend>What are you pasting?</legend>
+      <label><input type="radio" name="what" value="auto" checked><span><b>Let it decide</b><br><small>Application links are recognised by their address; anything else is read as a job post.</small></span></label>
+      <label><input type="radio" name="what" value="form"><span><b>An application link</b><br><small>A Google Form, or a career site's application page (Greenhouse, Lever, Ashby, Workday, a company's own careers site). Opens filled now.</small></span></label>
+      <label><input type="radio" name="what" value="post"><span><b>A job post</b><br><small>Text from LinkedIn, WhatsApp or an email, or a link to the post. Read, checked by you, then saved.</small></span></label>
+    </fieldset>
+    <label>Link <input name="url" id="url" placeholder="https://docs.google.com/forms/… · https://job-boards.greenhouse.io/… · https://jobs.lever.co/… · any careers page" style="width:100%"></label>
+    <label>…and/or the post's text <textarea name="text" rows="6" style="width:100%" placeholder="Paste the hiring post or job description (for an application link it's optional: Claude uses it for 'why this role' answers)"></textarea></label>
+    <details class="edit"><summary>Company and role (optional, for application links)</summary>
+      <label>Company <input name="company" placeholder="read from the form if left empty"></label>
+      <label>Role <input name="role" placeholder="read from the form if left empty"></label>
+    </details>
+    <p><button>Go</button> <span class="small muted" id="hint"></span>
+      {% if worker.current and worker.current.batch_you is defined %}<span class="small warn-text">The forms window is open: a link joins it as a new tab.</span>{% endif %}</p>
+  </form>
+  <ul class="notes small muted">
+    <li><b>Application link</b>: opens <b>at once</b>, filled, in its own tab in the Jarbis Chrome window: your rules and answers, then {% if llm_ready %}Claude{% else %}<span class="warn-text">(Claude isn't set up)</span>{% endif %}, CV attached. Anything it can't fill (a sign-in, a question only you can answer) is left for you <b>in that tab</b>; nothing goes to Hurdles or Questions. Read it and press Submit there; the confirmation is recorded by itself.</li>
+    <li><b>Job post</b>: you see what was read (company, role, city, the address to send CVs to) and correct it before it's saved. With an address in the post, the application email is drafted.</li>
+    <li>LinkedIn, Naukri and iimjobs pages are never opened: paste their text, or use the bookmarklet below.</li>
+  </ul>
+</section>
+<script>
+(function () {
+  var url = document.getElementById('url'), hint = document.getElementById('hint');
+  var rx = /docs\.google\.com\/forms|forms\.gle|greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs|workday|smartrecruiters|icims|taleo|successfactors|darwinbox|keka\.com|zohorecruit|freshteam|recruitee|workable|bamboohr|jobvite|breezy\.hr|typeform|jotform|forms\.office|tally\.so|\/apply(\/|\?|$)|\/application(\/|\?|$)/i;
+  function show() {
+    var pick = document.querySelector('input[name=what]:checked').value, v = url.value.trim();
+    if (pick !== 'auto' || !v) { hint.textContent = ''; return; }
+    hint.textContent = rx.test(v) ? 'Looks like an application link: it opens filled now.' : 'Looks like a job post: it is read and saved.';
+  }
+  url.addEventListener('input', show);
+  document.querySelectorAll('input[name=what]').forEach(function (r) { r.addEventListener('change', show); });
+})();
+</script>
+
+<section class="card">
+  <h2>Application links you gave</h2>
+  {% for r in links %}
+  <div class="item">
+    <div class="q">{{ r.company }} · {{ r.role_title }}
+      {% if r.state == 'submitted' %}<span class="badge ok">submitted {{ r.sent_at|localtime }}</span>
+      {% else %}<span class="badge">filled: finish and submit it in its tab</span>{% endif %}</div>
+    <div class="small muted">filled {{ r.filled_at|localtime }} · <a href="{{ r.apply_url }}" target="_blank" rel="noopener">form</a>
+      · <a href="/applications/{{ r.application_id }}/form">what was filled</a>
+      {% if r.note and r.state != 'submitted' %}<br>{{ r.note }}{% endif %}</div>
+    {% if r.state != 'submitted' %}
+    <div style="display:flex; gap:8px; margin-top:6px">
+      <form method="post" action="/inbox/reopen/{{ r.job_id }}" class="inline"><button class="badge">Open again, filled</button></form>
+      <form method="post" action="/hurdles/{{ r.application_id }}/applied" class="inline"><button class="badge ok">I submitted it</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="muted">None yet.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Job posts you added</h2>
+  {% for r in rows %}
+  <div class="item">
+    <div class="q">{% if r.fit_score is not none %}<span class="score {{ r.fit_decision }}">{{ r.fit_score }}</span>{% endif %}
+      <a href="/inbox/{{ r.id }}">{{ r.job_title or r.x.role_title or r.title or r.url or 'Pasted text' }}</a></div>
+    <div class="small muted">{{ r.job_company or r.x.company or '' }} · {{ r.kind }} · {{ r.created_at|localtime }} ·
+      {{ 'saved' if r.status == 'saved' else ('discarded' if r.status == 'discarded' else 'waiting for your review') }}
+      {% if r.job_status == 'applied' %} · applied{% endif %}</div>
+  </div>
+  {% else %}
+  <p class="empty quiet"><span><b>Nothing added yet</b>Paste a post or a link above.</span></p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Forward a post to your own Gmail</h2>
+  <p class="muted">From your phone or anywhere: forward or share a job post (its text, a link, or a <b>screenshot</b>) to
+    your own address ({{ cfg.gmail.accounts|map(attribute='address')|join(' or ') }}) with <b>{{ cfg.gmail.forward_tag }}</b>
+    in the subject, or give it the Gmail label <b>{{ cfg.gmail.forward_tag }}</b>.</p>
+  <ul class="notes small muted">
+    <li>At every Gmail check (every {{ cfg.schedule.gmail_scan_every_hours }} h) it's read like "Capture this post": saved,
+      scored and, when the post gives an address, the email is drafted in Gmail with the right CV. You press Send.</li>
+    <li>Screenshots are read by the Mac's own text recognition (offline). An address read from a screenshot gets a
+      "check the address" note.</li>
+    <li>Only emails from and to your own addresses count. A post whose company or role can't be read waits below,
+      under "Job posts you added", for you to finish. Each email is then labelled {{ cfg.gmail.processed_label }}.</li>
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Bookmarklet: one click on any job page</h2>
+  <p class="muted">Drag this button to your browser's bookmarks bar. On a job page, click it: the page's link, title and text
+    (or only the text you've selected) open here for review. It works while this dashboard is running on your Mac.</p>
+  <p><a class="badge ok" href="{{ bookmarklet }}" onclick="return false;" title="Drag me to your bookmarks bar">+ Jarbis</a></p>
+  <details class="edit"><summary>Can't drag it?</summary>
+    <p class="small">Add a bookmark by hand, name it "+ Jarbis", and paste this as its address:</p>
+    <textarea class="small" rows="4" style="width:100%" readonly>{{ bookmarklet }}</textarea>
+    <p class="small muted">It contains a private key for this dashboard, so don't share it.</p>
+  </details>
+</section>
+{% endblock %}

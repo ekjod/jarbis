@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Review a job{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+{% if c.note %}<p class="flash error">{{ c.note }}</p>{% endif %}
+
+{% if job %}
+<section class="card">
+  <h2>{% if job.fit_score is not none %}<span class="score {{ job.fit_decision }}">{{ job.fit_score }}</span>{% endif %} {{ job.role_title }} · {{ job.company }}</h2>
+  <p class="muted">Saved as a job{% if job.location %} in {{ job.location }}{% endif %}. Fit decision: <b>{{ job.fit_decision or 'not scored' }}</b>{% if job.reasons %} — {{ job.reasons|join(' · ') }}{% endif %}.</p>
+  {% if job.breakdown %}<table class="mini">{% for b in job.breakdown %}<tr><td>{{ b.part }}</td><td>{{ b.points }}/{{ b.max }}</td><td class="small">{{ b.evidence }}</td></tr>{% endfor %}</table>{% endif %}
+  <p>{% if job.applied and job.applied.state == 'submitted' %}Applied ✓ ({{ job.applied.state }}){% else %}
+    {% if job.applied %}<a href="/applications/{{ job.applied.id }}/form">form {{ 'filled, not submitted' if job.applied.state == 'draft' else job.applied.state }}</a> ·{% endif %}
+    <form method="post" action="/inbox/{{ c.id }}/applied" class="inline"><button class="badge ok">I've applied to this myself</button></form>
+    {% if not job.apply_email and job.apply_method in form_methods and not job.applied %}
+    <form method="post" action="/jobs/{{ job.id }}/fill" class="inline"><input type="hidden" name="back" value="/inbox/{{ c.id }}"><button class="badge ok" title="Opens the form in the Jarbis browser and fills it; never submits">Fill the form</button></form>{% endif %}
+    {% endif %}
+    · <a href="/jobs?decision=all&q={{ job.company|urlencode }}">see it in Jobs</a>
+    {% if job.apply_email and not job.applied %} · it gives an address ({{ job.apply_email }}): use "Draft email" on the Jobs page{% endif %}</p>
+</section>
+{% else %}
+<section class="card">
+  <h2>Check what was read</h2>
+  <p class="muted">Correct anything wrong, then save. {% if x.how %}How it was read: {{ x.how|join(' · ') }}.{% endif %}</p>
+  <form method="post" action="/inbox/{{ c.id }}">
+    {% set labels = {'role_title': 'Job title', 'company': 'Company (employer)', 'location': 'Location', 'work_mode': 'Work mode (on-site / hybrid / remote)',
+       'experience_text': 'Experience asked', 'salary_text': 'Salary shown', 'apply_email': 'Apply by email to (only if the post says so)',
+       'apply_url': 'Application form / page', 'source_url': 'Link to the post', 'jd_text': 'Job description'} %}
+    {% for f in fields %}
+      {% if f == 'jd_text' %}
+      <label>{{ labels[f] }}<textarea name="{{ f }}" rows="10" style="width:100%">{{ x.get(f, '') }}</textarea></label>
+      {% else %}
+      <label>{{ labels[f] }} <input name="{{ f }}" value="{{ x.get(f, '') }}" style="width:100%"></label>
+      {% endif %}
+    {% endfor %}
+    <p class="small muted">Source: {{ x.platform }}{% if c.url %} · {{ c.url }}{% endif %}</p>
+    <button name="action" value="save">Save job</button>
+    <button name="action" value="save_applied" class="secondary">Save, I've already applied</button>
+    <button name="action" value="discard" class="secondary">Discard</button>
+  </form>
+</section>
+{% endif %}
+<p><a href="/inbox">← Inbox</a></p>
+{% endblock %}

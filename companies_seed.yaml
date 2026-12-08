@@ -1,0 +1,95 @@
+companies:
+- name: Anthropic
+  ats: greenhouse
+  board: anthropic
+- name: OpenAI
+  ats: ashby
+  board: openai
+- name: Salesforce
+  ats: workday
+  careers_url: https://salesforce.wd12.myworkdayjobs.com/External_Career_Site
+- name: JLL
+  ats: workday
+  careers_url: https://jll.wd1.myworkdayjobs.com/jllcareers
+- name: ServiceNow
+  ats: html
+  careers_url: https://careers.servicenow.com/careers/jobs
+- name: Publicis / Zenith
+  aliases:
+  - Publicis Groupe
+  - Publicis
+  ats: html
+  careers_url: https://careers.publicisgroupe.com
+- name: Kotak
+  aliases:
+  - Kotak Mahindra Bank
+  ats: html
+  careers_url: https://kotak.com/en/about-us/careers/nextgen.html
+- name: KPMG
+  aliases:
+  - KPMG India
+  ats: html
+  careers_url: https://kpmg.com/in/en/careers.html
+- name: Paytm
+  aliases:
+  - One97 Communications
+  ats: lever
+  board: paytm
+- name: Meesho
+  ats: lever
+  board: meesho
+- name: CRED
+  ats: lever
+  board: cred
+- name: Zeta
+  ats: lever
+  board: zeta
+- name: Mindtickle
+  ats: lever
+  board: mindtickle
+- name: Pocket FM
+  ats: lever
+  board: pocketfm
+- name: InMobi
+  ats: greenhouse
+  board: inmobi
+- name: Glance
+  aliases:
+  - Glance InMobi
+  ats: greenhouse
+  board: glance
+- name: Druva
+  ats: greenhouse
+  board: druva
+- name: Observe.AI
+  aliases:
+  - Observe AI
+  ats: greenhouse
+  board: observeai
+- name: Airbnb
+  ats: greenhouse
+  board: airbnb
+- name: Databricks
+  ats: greenhouse
+  board: databricks
+- name: Stripe
+  ats: greenhouse
+  board: stripe
+- name: Okta
+  ats: greenhouse
+  board: okta
+- name: Rubrik
+  ats: greenhouse
+  board: rubrik
+- name: Coinbase
+  ats: greenhouse
+  board: coinbase
+- name: Twilio
+  ats: greenhouse
+  board: twilio
+- name: Atlan
+  ats: ashby
+  board: atlan
+- name: Headout
+  ats: ashby
+  board: headout

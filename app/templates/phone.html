@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Phone{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Your iPhone</h2>
+  {% if base %}
+  <p>Private link (works only on your own devices, with Tailscale on): <a href="{{ base }}">{{ base }}</a></p>
+  <p class="small muted">On the iPhone, open it in Safari → Share → <b>Add to Home Screen</b>. It opens the same dashboard:
+    Today, Inbox, Hurdles, Questions, Sending.</p>
+  {% else %}
+  <p class="warn-text">Not set up yet. On the Mac: install Tailscale (tailscale.com/download/mac) and on the iPhone (App Store),
+    sign in to the same account on both, then run <code>bash ~/Desktop/job-assistant/phone.sh</code>.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>“Jarbis” shortcut: send a post from the iPhone</h2>
+  <p class="small muted">Copy a hiring post's text (LinkedIn: open the post, press and hold the text → Select All → Copy;
+    WhatsApp: press and hold → Copy), then tap the shortcut. The post lands in your Inbox to check and save, exactly
+    like the bookmark on the Mac. A link on its own (a careers page or a Google Form) works too.</p>
+  <ol class="small">
+    <li>Open the <b>Shortcuts</b> app → <b>+</b> → name it <b>Jarbis</b>.</li>
+    <li>Add the action <b>Get Clipboard</b>.</li>
+    <li>Add <b>URL Encode</b> (it encodes the Clipboard).</li>
+    <li>Add <b>Text</b>, and type exactly:<br>
+      <code style="word-break:break-all">{{ base or 'https://YOUR-MAC.ts.net' }}/capture?kind=phone&amp;token={{ token }}&amp;text=</code>
+      and then insert the <b>URL Encoded Text</b> variable at the end.</li>
+    <li>Add <b>Open URLs</b> (it opens that Text).</li>
+    <li>Tap the shortcut's name → <b>Add to Home Screen</b>, so it's one tap.</li>
+  </ol>
+  <p class="small muted">The token in that link stops other sites from adding jobs; keep it to yourself. Screenshots of
+    posts: send them to Claude in chat instead.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<p class="muted">Everything here was imported from PROFILE.md as <b>verified</b>. Only verified items can be used in automatic sends. When you edit something, its source becomes "me", and every change is written to the audit log.</p>
+<nav class="toc">
+  {% for section in sections %}<a href="#s-{{ loop.index }}">{{ section }}</a>{% endfor %}
+</nav>
+{% for section, subs in sections.items() %}
+<section class="card" id="s-{{ loop.index }}">
+  <h2>{{ section }}</h2>
+  {% for sub, rows in subs.items() %}
+    {% if sub %}<h3>{{ sub }}</h3>{% endif %}
+    {% for it in rows %}{% include "_item.html" %}{% endfor %}
+  {% endfor %}
+  <details class="add">
+    <summary>+ Add an item to {{ section }}</summary>
+    <form method="post" action="/profile/items">
+      <input type="hidden" name="section" value="{{ section }}">
+      <label>Subsection
+        <select name="subsection">{% for sub in subs %}<option value="{{ sub }}">{{ sub or '(top of section)' }}</option>{% endfor %}</select>
+      </label>
+      <label>Key <input name="item_key" placeholder="optional, e.g. Notice period"></label>
+      <label>Value <textarea name="value" rows="2" required></textarea></label>
+      <button>Add</button>
+    </form>
+  </details>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,9 @@
+ALTER TABLE jobs ADD COLUMN role_family   TEXT;
+ALTER TABLE jobs ADD COLUMN cv_label      TEXT;
+ALTER TABLE jobs ADD COLUMN fit_score     INTEGER;
+ALTER TABLE jobs ADD COLUMN fit_decision  TEXT;
+ALTER TABLE jobs ADD COLUMN fit_reasons   TEXT;
+ALTER TABLE jobs ADD COLUMN fit_breakdown TEXT;
+ALTER TABLE jobs ADD COLUMN scored_at     TEXT;
+ALTER TABLE jobs ADD COLUMN expired_at    TEXT;
+CREATE INDEX idx_jobs_fit ON jobs (fit_decision, fit_score);

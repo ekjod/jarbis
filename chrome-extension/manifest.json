@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Jarbis",
+  "version": "1.4",
+  "description": "Jarbis, your job-search assistant: captures a job post you select or scans a page you opened for hiring posts with an email and fills application forms in your own Chrome, talking only to your dashboard (127.0.0.1:8000). It never presses Submit or Send.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Jarbis"
+  },
+  "icons": {
+    "128": "icon.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}

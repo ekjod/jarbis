@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+<section class="card" id="extension">
+  <h2>Chrome extension (for Google Forms that need your sign-in)</h2>
+  <p>Google won't let anyone sign in inside Jarbis's own browser, so those forms open in your everyday
+  Chrome instead, and the <b>Jarbis</b> extension fills them there with the same answers. It never
+  presses Submit; when you submit, the confirmation is recorded here by itself. It also puts a
+  "Fill with Jarbis" button on Lever forms, and its toolbar button fills any other application form.</p>
+  <p><b>Set it up once:</b></p>
+  <ol>
+    <li><form method="post" action="/settings/open-extensions" class="inline"><button class="badge ok">Open Chrome's extensions page</button></form>
+        (or type <code>chrome://extensions</code> in Chrome).</li>
+    <li>Turn on <b>Developer mode</b> (top right).</li>
+    <li>Press <b>Load unpacked</b> and choose <code>{{ cfg.root }}/chrome-extension</code>.</li>
+    <li>Pin it: puzzle-piece icon › pin <b>Jarbis</b>.</li>
+  </ol>
+</section>
+
+<section class="card" id="claude">
+  <h2>Your AI</h2>
+  <p class="small">Jarbis uses one AI for everything below: Claude, ChatGPT, Gemini, GitHub Copilot, or any other you
+    plug in. Each job is switched <b>On</b> or <b>Off</b> (the fixed rules only). Whatever can't use the AI at the moment
+    falls back to the fixed rules.</p>
+  {% set aic_action = '/settings/ai-connection' %}{% include '_ai_connect.html' %}
+  {% if aic.current.kind == 'plan' %}
+  <p class="small muted"><b>Claude subscription:</b> {% if plan_cli %}Claude Code found ({{ plan_cli }}). {{ plan_today }} calls today{% if plan_cap %} of {{ plan_cap }}{% endif %}, {{ plan_week }} in the last 7 days.
+      {% if not plan_cap %}No daily limit.{% endif %}
+      {% if plan_rest %}<span class="warn-text">Your plan's usage window is full: Jarbis rests and carries on at {{ plan_rest }}.</span>{% endif %}
+      {% if unchecked %}{{ unchecked }} current job{{ 's' if unchecked != 1 }} not yet checked by the AI (checked a batch every hour).{% endif %}
+      <form method="post" action="/settings/claude-plan/test" class="inline"><button class="badge">Test it</button></form>
+    {% else %}<span class="warn-text">Claude Code isn't installed.</span>{% endif %}</p>
+  {% elif aic.current.kind == 'api' %}
+  <p class="small muted"><b>Claude API:</b> spent today ${{ '%.2f'|format(ai_today) }} of ${{ '%.2f'|format(ai_budget) }}.
+    Models: {{ ai_models[0] }} for reading and checking, {{ ai_models[1] }} for emails and form answers.</p>
+  {% endif %}
+  <form method="post" action="/settings/ai">
+    <table class="mini modes">
+      <tr><th>What the AI does</th>{% for m in modes %}<th class="small">{{ mode_label[m] }}</th>{% endfor %}<th class="small">last 7 days</th></tr>
+      {% for r in ai_rows %}
+      <tr>
+        <td><b>{{ r.label }}</b><br><span class="small muted">{{ r.desc }}{% if r.shared %} Rides on "{{ r.parent }}" when that's on.{% endif %}{% if r.web and not aic.web %} <span class="warn-text">Needs Claude.</span>{% endif %}</span></td>
+        {% for m in modes %}
+        <td class="pick"><input type="radio" name="{{ r.key }}" value="{{ m }}" {{ 'checked' if r.mode == m }} aria-label="{{ r.label }}: {{ mode_label[m] }}"></td>
+        {% endfor %}
+        <td class="small">{% if r.shared %}<span class="muted">shares that call</span>{% else %}{{ r.calls }} call{{ '' if r.calls == 1 else 's' }}{% if r.usd %} · ${{ '%.2f'|format(r.usd) }}{% endif %}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <button>Save</button>
+  </form>
+  <form method="post" action="/settings/ai" class="inline small">Set everything to:
+    {% for m in modes %}<button class="badge" name="all" value="{{ m }}">{{ mode_label[m] }}</button> {% endfor %}
+  </form>
+</section>
+{% if upd.enabled %}
+<section class="card" id="updates">
+  <h2>Updates</h2>
+  <p>This is version <b>{{ upd.version }}</b>.
+    {% if upd.newer %}Version <b>{{ upd.latest }}</b> is ready.{% elif upd.latest %}It's the latest.{% endif %}
+    Jarbis checks once a day{% if upd.checked_at %} (last: {{ upd.checked_at[:16].replace('T', ' ') }} UTC){% endif %}.
+    {% if upd.error %}<span class="small warn-text">{{ upd.error }}</span>{% endif %}</p>
+  {% if upd.newer and upd.notes %}<p class="small muted">{{ upd.notes }}</p>{% endif %}
+  <form method="post" action="/update/check" class="inline"><button class="secondary">Check now</button></form>
+  {% if upd.newer and not upd.running %}<form method="post" action="/update/install" class="inline"><button>Update now</button></form>{% endif %}
+  {% if upd.running %}<span class="small">Updating… Jarbis restarts by itself in a minute or two.</span>{% endif %}
+  <p class="small muted">Updates replace only Jarbis's own files; your profile, CVs, data, passwords and settings are kept.</p>
+</section>
+{% endif %}
+<section class="card" id="alerts">
+  <h2>Phone alerts</h2>
+  <p class="muted">When a company replies with an <b>interview</b> or an <b>assessment</b>, Jarbis saves a short reply in
+    Gmail → Drafts (same thread; you press Send) and alerts your phone. The alert says only the company, the role and
+    the kind of reply.</p>
+  {% if alert_url %}
+  <ol class="small">
+    <li>Install the free <b>ntfy</b> app (App Store or Play Store). No account needed.</li>
+    <li>Tap <b>+</b> and subscribe to this code (keep it private): <code>{{ alert_topic }}</code></li>
+    <li>Press <b>Send a test alert</b> below; it should reach your phone in a few seconds.</li>
+  </ol>
+  <form method="post" action="/settings/alerts/test" class="inline"><button class="secondary">Send a test alert</button></form>
+  {% else %}
+  <p class="small">Not set up yet{% if cfg.alerts.email_fallback %}: alerts come to you by email{% else %}: no alerts (the
+    company's own email reaches your phone anyway); the reply drafts are still made{% endif %}. For instant phone alerts:</p>
+  <form method="post" action="/settings/alerts/setup" class="inline"><button>Set up phone alerts</button></form>
+  {% endif %}
+  <p class="small muted">Reply draft says: “{{ cfg.alerts.availability }}”</p>
+</section>
+
+<section class="card">
+  <h2>Sending rules</h2>
+  <dl class="kv">
+    <dt>Mode</dt><dd>{{ cfg.mode }}{% if cfg.mode == 'trial' %} (drafts only){% endif %}</dd>
+    <dt>Emails</dt><dd>{% include "_email_send_toggle.html" %}</dd>
+    <dt>CV design</dt><dd>
+      <form method="post" action="/settings/cv-design" class="inline" style="margin:0">
+        {% for key, label in cv_designs.items() %}
+        <button name="design" value="{{ key }}" class="badge{{ '' if key == cv_design else ' secondary' }}" {{ 'disabled' if key == cv_design }}>{{ '✓ ' if key == cv_design }}{{ label }}</button>
+        {% endfor %}
+      </form>
+      <span class="small muted">For CVs tuned to each job (Claude picks lines from your master CV,
+        <code>profile/master_cv.md</code>). Each still goes out as {{ cfg.cv_file_name }}.</span></dd>
+    <dt>Fit threshold</dt><dd>{{ cfg.fit_threshold }}+ auto · {{ cfg.review_threshold }}–{{ cfg.fit_threshold - 1 }} review · below {{ cfg.review_threshold }} skip</dd>
+    <dt>Daily cap</dt><dd>{{ cfg.daily_cap }} (then {{ cfg.daily_cap_after_first_week }} after the first week)</dd>
+    <dt>Per method</dt><dd>email {{ cfg.per_method_caps.email }} · Google Form {{ cfg.per_method_caps.google_form }} · career sites {{ cfg.per_method_caps.ats }}</dd>
+    <dt>Email window</dt><dd>{{ cfg.send_window.email.days|join(', ') }} · {{ cfg.send_window.email.hours }}</dd>
+    <dt>Forms & career sites</dt><dd>{{ cfg.send_window.forms_and_ats if cfg.send_window.forms_and_ats == 'always' else cfg.send_window.forms_and_ats.hours }}</dd>
+    <dt>Send from</dt><dd>{{ cfg.addresses.send_from }}</dd>
+    <dt>Daily summary to</dt><dd>{{ cfg.addresses.daily_summary_to }}</dd>
+    <dt>Test mode</dt><dd>{{ 'on' if cfg.test_mode.enabled else 'off' }} · {{ cfg.test_mode.email_recipient }}</dd>
+  </dl>
+  <p class="muted small">To change these, edit <code>config.yaml</code> and restart the app.</p>
+</section>
+
+{% if cfg.search.phrases is defined %}
+<section class="card" id="websearch">
+  <h2>Daily web search for email posts</h2>
+  {% if cfg.search.provider == 'none' %}
+  <p><span class="st st-closed">off</span> <code>search: provider: none</code> in config.yaml. It's built and tested; to turn it
+    on, set the provider to <b>brave</b> (a Brave Search API key you create, saved as <code>BRAVE_API_KEY=…</code> in
+    <code>{{ cfg.search.secrets_file }}</code>; no Claude use) or <b>claude</b> (Claude's web search, also switched on
+    above under "Daily web search for email posts"), then restart.</p>
+  {% else %}
+  <p><span class="st st-sent">on</span> provider <b>{{ cfg.search.provider }}</b> · every day at {{ cfg.search.daily_at }} ·
+    {{ cfg.search.max_queries }} searches a day.</p>
+  <form method="post" action="/settings/websearch-run" class="inline"><button class="secondary">Run now</button></form>
+  {% endif %}
+  <p class="small muted">Searches like <code>"{{ cfg.search.phrases[0] }}" "{{ cfg.search.keywords[0] }}" {{ cfg.search.cities[0] }}</code>,
+    rotating through {{ cfg.search.phrases|length }} phrases × {{ cfg.search.keywords|length }} roles × {{ cfg.search.cities|length }} cities.
+    Kept only with an email address in the text, a date in the last {{ cfg.search.max_age_days }} days, a role in your role
+    families, and no fee asked by a personal-email "company". Saved on Jobs with source "web search"; the email is drafted
+    for you to check and send.</p>
+  {% if ws_last %}<p class="small muted">Last run: {{ ws_last.ts|localtime }} · {{ ws_last.status }}{% if ws_last.text %} · {{ ws_last.text }}{% endif %}</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Files</h2>
+  <dl class="kv">
+    <dt>Database</dt><dd><code>{{ db_path }}</code></dd>
+    <dt>Profile</dt><dd><code>{{ profile_md }}</code></dd>
+    <dt>CV files</dt><dd><code>{{ cvs_dir }}</code></dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Re-import PROFILE.md</h2>
+  <p class="muted">Use this after you edit PROFILE.md. It replaces every profile item, fact and answer with what's in the file. Edits you made on these pages will be lost, but uploaded CV files are kept.</p>
+  <form method="post" action="/setup/seed">
+    <label class="check"><input type="checkbox" name="replace" value="1" required> Replace everything with PROFILE.md</label>
+    <button>Re-import</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>config.yaml</h2>
+  <pre class="cvtext">{{ raw }}</pre>
+</section>
+{% endblock %}

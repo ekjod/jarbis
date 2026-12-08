@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Facts{% endblock %}
+{% block content %}
+<p class="muted">The fact bank. Cover letters and answers may only use facts from here, in this wording. "On CV" facts also appear on your CV; "fact bank only" facts can be used in emails and answers but aren't on the CV. Simulations are always called simulations.</p>
+{% for cat, entities in groups.items() %}
+<section class="card">
+  <h2>{{ cat }}</h2>
+  {% for entity, rows in entities.items() %}
+    <h3>{{ entity }}{% if rows[0].role %} <span class="muted">· {{ rows[0].role }}</span>{% endif %}</h3>
+    {% for f in rows %}{% include "_fact.html" %}{% endfor %}
+  {% endfor %}
+</section>
+{% else %}
+<section class="card"><p>No facts yet. Import PROFILE.md from the Today page.</p></section>
+{% endfor %}
+{% endblock %}

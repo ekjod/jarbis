@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Hurdles{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+{% for l in worker.last %}{% if l.error %}<p class="flash error">Last form run: {{ l.error }}</p>{% endif %}{% endfor %}
+
+<section class="card">
+  <p class="muted">Applications that need you, oldest first. Each one says exactly what to do. <b>Done</b> fills the form
+    again from the start with your saved answers (nothing is submitted). Forms are filled in the <b>Jarbis
+    browser</b>, a Chrome window with its own profile: sign in to career sites there, not in your everyday Chrome.</p>
+  <p class="small">
+    {% if questions %}<a href="/questions">{{ questions }} question{{ '' if questions == 1 else 's' }} waiting for your answer</a> ·{% endif %}
+    <a href="/by-hand">LNI list</a>: {{ hand.done }} of {{ hand.total or hand.per_day }} done today
+    {% if worker.current and worker.current.batch_you is defined %} · <span class="warn-text">Career-site forms open for you to submit ({{ worker.current.progress or 'starting' }})</span>{% elif worker.current %} · <span class="warn-text">Filling a form now…</span>{% elif worker.waiting %} · {{ worker.waiting }} form(s) queued{% endif %}
+  </p>
+  <form method="post" action="/settings/auto-open" class="inline">
+    <input type="hidden" name="back" value="/hurdles">
+    {% if cfg.browser.auto_open %}
+    <span><b>Opens by itself</b> at {{ cfg.browser.auto_open_times|join(' and ') }} ({{ cfg.browser.auto_open_count }} forms each time)</span>
+    <input type="hidden" name="on" value="0"><button class="badge warn">Switch off</button>
+    {% else %}
+    <span><b>Doesn't open by itself</b>: you open forms with the button below</span>
+    <input type="hidden" name="on" value="1"><button class="badge">Switch on automatic opening</button>
+    {% endif %}
+  </form>
+  <form method="post" action="/hurdles/open-for-you" class="inline">
+    <button>Open</button>
+    <input type="number" name="count" value="10" min="1" max="50" style="width:4em" aria-label="How many forms">
+    <span>career-site forms for me to submit</span>
+  </form>
+  <span class="small muted">{% if for_you_n is not none %}<b>{{ for_you_n }}</b> waiting · {% endif %}best fit first, each filled in its own tab; you press Submit. Ask for more any time: they join the open window.</span><br>
+  {% if worker.current and worker.current.batch_you is defined or worker.waiting %}
+  <form method="post" action="/hurdles/stop-opening" class="inline"><button class="badge">Stop opening more</button></form>
+  <span class="small muted">forms not opened yet are dropped; open tabs stay</span><br>
+  {% endif %}
+  {% if rows|selectattr('hurdle_type', 'in', ['unknown_question', 'error', 'manual_step'])|list %}
+  <form method="post" action="/hurdles/fill-all-again" class="inline">
+    <button>Fill again</button>
+    <input type="number" name="count" value="10" min="1" max="50" style="width:4em" aria-label="How many forms">
+    <span>stopped forms</span>
+  </form>
+  <span class="small muted">best fit first; forms that stopped on questions or an error; Claude answers what it can (nothing is submitted)</span>
+  {% endif %}
+</section>
+
+<section class="card">
+  {% for h in rows %}
+  <div class="item" id="app-{{ h.id }}">
+    <div class="q"><span class="st {{ 'st-uncertain' if h.state == 'uncertain' else ('st-expired' if h.hurdle_type == 'closed' else ('st-waiting' if h.hurdle_reason == 'filled for you to submit' else 'st-blocked')) }}">{{ 'Uncertain' if h.state == 'uncertain' else h.label }}</span>
+      {{ h.role_title }} · {{ h.company }}</div>
+    <p>{{ h.hurdle_action or h.hurdle_reason or 'Check this application.' }}</p>
+    <div class="meta">
+      <span>since {{ (h.hurdle_at or h.updated_at)|localtime }}</span>
+      {% if h.link %}<a href="{{ h.link }}" target="_blank" rel="noopener">open the page</a>{% endif %}
+      <a href="/applications/{{ h.id }}/form">what was filled</a>
+      {% if h.hurdle_type == 'unknown_question' %}<a href="/questions">answer the questions</a>{% endif %}
+      {% if h.browser %}<form method="post" action="/hurdles/{{ h.id }}/browser" class="inline"><button class="badge">Open Jarbis browser</button></form>{% endif %}
+      {% if h.retry %}<form method="post" action="/hurdles/{{ h.id }}/done" class="inline"><button class="badge ok">Done – fill it again</button></form>{% endif %}
+      <form method="post" action="/hurdles/{{ h.id }}/applied" class="inline"><button class="badge ok">I applied myself</button></form>
+      <form method="post" action="/hurdles/{{ h.id }}/skip" class="inline"><button class="badge">Skip this job</button></form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty"><div><b>Nothing waiting for you</b>Nothing is blocked.</div></div>
+  {% endfor %}
+</section>
+{% endblock %}

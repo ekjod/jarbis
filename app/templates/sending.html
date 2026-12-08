@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Sending queue{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <h2>{{ 'Auto mode' if cfg.mode == 'auto' else 'Trial mode: drafts only' }}{% if cfg.test_mode.enabled %} · test mode on{% endif %}</h2>
+  <p class="muted">{% if cfg.mode == 'auto' %}Eligible applications are sent and submitted every 30 minutes while the dashboard is open.
+    {% else %}Nothing is sent. This page shows what auto mode would do right now and why each application waits.{% endif %}
+    {% if cfg.test_mode.enabled %}While test mode is on, every email goes to {{ cfg.test_mode.email_recipient }} and the only form submitted is your sample form.{% endif %}</p>
+  <p class="small">Sent today: <b>{{ done.total }}/{{ cap.total }}</b> · email {{ done.email }}/{{ cap.email }} · Google Forms {{ done.google_form }}/{{ cap.google_form }} · career sites {{ done.ats }}/{{ cap.ats }}
+    · email window {{ 'open' if window_email else 'closed' }} (Mon–Sat 09:30–18:30) · forms any time</p>
+  <p class="small">Rules (config.yaml): fit ≥ {{ cfg.fit_threshold }} and on the apply list · only verified answers · one per company + role · jobs up to {{ cfg.max_job_age_days }} days old · {{ cfg.daily_cap }} a day in the first week, then {{ cfg.daily_cap_after_first_week }}.</p>
+</section>
+
+<section class="card">
+  <h2>End-to-end checks (SPEC §12)</h2>
+  {% for k, c in checks.items() %}
+  <p class="small">{% if c.passed == 1 %}<span class="score apply">passed</span>{% elif c.passed == 0 %}<span class="score skip">not passed</span>{% else %}<span class="score review">not run</span>{% endif %}
+    {{ c.label }}{% if c.detail %}<br><span class="muted">{{ c.detail }}{% if c.ran_at %} · {{ c.ran_at|localtime }}{% endif %}</span>{% endif %}</p>
+  {% endfor %}
+  <p class="small muted">Run them in Terminal: <code>python -m app.cli e2e</code>. Then, after reviewing a full day of drafts,
+    <code>python -m app.cli set-mode auto</code>. Real employers are reached only after <code>python -m app.cli test-mode off</code>.</p>
+</section>
+
+{% if attention %}
+<section class="card">
+  <h2>Needs you</h2>
+  {% for a in attention %}
+  <div class="item"><div class="q"><span class="st {{ 'st-uncertain' if a.state == 'uncertain' else 'st-blocked' }}">{{ a.state }}</span> {{ a.role_title }} · {{ a.company }}</div>
+    <p class="small">{{ a.note or a.hurdle_action or '' }}</p>
+    <div class="meta">
+      {% if a.state == 'failed' %}<form method="post" action="/applications/{{ a.id }}/retry" class="inline"><button class="badge">Try again</button></form>{% endif %}
+      <form method="post" action="/hurdles/{{ a.id }}/applied" class="inline"><button class="badge ok">I applied myself</button></form>
+      <form method="post" action="/hurdles/{{ a.id }}/skip" class="inline"><button class="badge">Skip</button></form>
+    </div></div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>What auto mode would do now</h2>
+  {% for p in rows %}
+  <div class="item">
+    {% set why = p.verdict.reasons|join(' ') %}
+    <div class="q"><span class="st {{ 'st-sent' if p.verdict.ok and not p.verdict.waiting else ('st-waiting' if p.verdict.ok else ('st-duplicate' if 'duplicate' in why else 'st-blocked')) }}">{{ 'send now' if p.verdict.ok and not p.verdict.waiting else ('waiting' if p.verdict.ok else 'held') }}</span>
+      {{ p.job.fit_score }} · {{ p.job.role_title }} · {{ p.job.company }} <span class="chip">{{ (p.method or '')|replace('_', ' ') }}</span></div>
+    <p class="small muted">{{ p.verdict.waiting or (p.verdict.reasons|join(' · ')) or 'all rules pass' }}</p>
+  </div>
+  {% else %}
+  <p class="empty quiet"><span><b>Nothing in the queue</b>Nothing on the apply list with an email draft or a form.</span></p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body { font: 13px -apple-system, system-ui, sans-serif; width: 340px; margin: 12px; color: #1a1d23; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  button { width: 100%; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 8px; border: 0; background: #3b5bdb;
+           color: #fff; cursor: pointer; margin-bottom: 6px; }
+  button.second { background: #fff; color: #3b5bdb; border: 1px solid #d0d5dd; }
+  button:disabled { background: #aaa; color: #fff; border: 0; }
+  #status { margin: 0 0 10px; color: #555; }
+  .bad { color: #b42318 !important; }
+  .ok { color: #1b6b3a !important; }
+  p.small { color: #777; font-size: 11px; margin: 4px 0 10px; }
+  label.check { display: flex; gap: 6px; align-items: center; font-size: 12px; color: #444; margin: 2px 0 4px; }
+  label.check input { width: auto; }
+  ul.res { list-style: none; padding: 0; margin: 6px 0; max-height: 260px; overflow: auto; }
+  ul.res li { padding: 4px 0; border-bottom: 1px solid #eee; font-size: 12px; }
+  label { display: block; font-size: 11px; color: #667085; margin: 6px 0 2px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; font: 13px -apple-system, system-ui, sans-serif;
+                  border: 1px solid #d0d5dd; border-radius: 7px; }
+  .note { background: #fdf1dc; color: #8a5200; border-radius: 7px; padding: 6px 8px; margin: 6px 0; font-size: 12px; }
+  .dup { background: #fdeceb; color: #a12d22; }
+  .ev { background: #f0f2f5; border-radius: 7px; padding: 6px 8px; font-size: 11px; color: #444; margin: 4px 0; }
+  #capform, #result { display: none; }
+  .row { display: flex; gap: 6px; } .row > div { flex: 1; }
+</style></head><body>
+  <h1>Jarbis</h1>
+  <p id="status">Checking the dashboard…</p>
+
+  <div id="start">
+    <button id="scan" disabled>Scan this page for hiring posts</button>
+    <label class="check"><input type="checkbox" id="scroll" checked> Scroll down first (loads about 8 more screens)</label>
+    <p class="small">For a LinkedIn search or feed (searches are on Jarbis → LNI). Every post on the page that gives an
+      email address is saved, scored and its email drafted. Posts without one are ignored. Nothing is sent.</p>
+    <button id="capture" class="second" disabled>Capture this post</button>
+    <p class="small">Select the post's text (or a line of it) first. Only that post is read, when you click. It's saved as
+      a job, scored, and the email is drafted in Gmail when the post gives an address. Nothing is sent.</p>
+    <button id="fill" class="second" disabled>Fill this page</button>
+    <p class="small">Fills the form on this tab with your Jarbis answers. It never presses Submit.</p>
+  </div>
+
+  <div id="capform">
+    <div id="dup" class="note dup" style="display:none"></div>
+    <label>Company</label><input id="f_company">
+    <label>Role</label><input id="f_role_title">
+    <div class="row"><div><label>Location</label><input id="f_location"></div>
+      <div><label>Posted</label><input id="f_posted" placeholder="YYYY-MM-DD"></div></div>
+    <label>Send the CV to (only an address written in the post)</label>
+    <select id="f_apply_email"></select>
+    <div id="ev" class="ev" style="display:none"></div>
+    <div id="notes"></div>
+    <button id="save">Save and draft the email</button>
+    <button id="cancel" class="second">Cancel</button>
+  </div>
+
+  <div id="result"></div>
+  <script src="popup.js"></script>
+</body></html>

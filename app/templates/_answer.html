@@ -1,0 +1,28 @@
+<div class="item{{ '' if a.verified else ' unverified' }}" id="answer-{{ a.id }}">
+  <div class="q">{{ a.question }}</div>
+  <div class="value">{{ a.answer }}</div>
+  {% if a.rule %}<div class="note">Rule: {{ a.rule }}</div>{% endif %}
+  <div class="chips">
+    {% for t in a.tags|fromjson %}<span class="chip">{{ t }}</span>{% endfor %}
+    <span class="chip">{{ a.answer|length }} characters</span>
+  </div>
+  <div class="meta">
+    <button type="button" class="badge {{ 'ok' if a.verified else 'warn' }}" title="Tap to toggle"
+            hx-post="/answers/{{ a.id }}/verify" hx-target="#answer-{{ a.id }}" hx-swap="outerHTML">{{ 'verified' if a.verified else 'unverified' }}</button>
+    <span class="src">{{ a.source }}{% if a.source_line %} · line {{ a.source_line }}{% endif %}</span>
+    <details class="edit">
+      <summary>Edit</summary>
+      <form method="post" action="/answers/{{ a.id }}" hx-post="/answers/{{ a.id }}" hx-target="#answer-{{ a.id }}" hx-swap="outerHTML">
+        <label>Question <input name="question" value="{{ a.question }}"></label>
+        <label>Answer <textarea name="answer" rows="{{ [3, (a.answer|length // 55) + 1 + a.answer.count('\n')]|max }}">{{ a.answer }}</textarea></label>
+        <label>Rule <input name="rule" value="{{ a.rule or '' }}"></label>
+        <label class="check"><input type="checkbox" name="verified" value="1" {{ 'checked' if a.verified }}> verified</label>
+        <button>Save</button>
+      </form>
+      <form method="post" action="/answers/{{ a.id }}/delete" hx-post="/answers/{{ a.id }}/delete"
+            hx-target="#answer-{{ a.id }}" hx-swap="outerHTML" hx-confirm="Remove this answer?">
+        <button class="danger">Remove</button>
+      </form>
+    </details>
+  </div>
+</div>

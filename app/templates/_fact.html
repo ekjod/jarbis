@@ -1,0 +1,26 @@
+<div class="item{{ '' if f.verified else ' unverified' }}" id="fact-{{ f.id }}">
+  <div class="value">{{ f.text }}</div>
+  <div class="chips">
+    {% for n in f.numbers|fromjson %}<span class="chip">{{ n }}</span>{% endfor %}
+    {% if f.is_simulation %}<span class="chip sim">simulation</span>{% endif %}
+    <span class="chip {{ 'cv' if f.on_cv else 'bank' }}">{{ 'on CV' if f.on_cv else 'fact bank only' }}</span>
+  </div>
+  {% if f.note %}<div class="note">Note: {{ f.note }}</div>{% endif %}
+  <div class="meta">
+    <button type="button" class="badge {{ 'ok' if f.verified else 'warn' }}" title="Tap to toggle"
+            hx-post="/facts/{{ f.id }}/verify" hx-target="#fact-{{ f.id }}" hx-swap="outerHTML">{{ 'verified' if f.verified else 'unverified' }}</button>
+    <span class="src">{{ f.source }}{% if f.source_line %} · line {{ f.source_line }}{% endif %}</span>
+    <details class="edit">
+      <summary>Edit</summary>
+      <form method="post" action="/facts/{{ f.id }}" hx-post="/facts/{{ f.id }}" hx-target="#fact-{{ f.id }}" hx-swap="outerHTML">
+        <label>Wording <textarea name="text" rows="{{ [2, (f.text|length // 55) + 1]|max }}">{{ f.text }}</textarea></label>
+        <label>Note <input name="note" value="{{ f.note or '' }}"></label>
+        <label class="check"><input type="checkbox" name="verified" value="1" {{ 'checked' if f.verified }}> verified</label>
+        <label class="check"><input type="checkbox" name="on_cv" value="1" {{ 'checked' if f.on_cv }}> on CV</label>
+        <label class="check"><input type="checkbox" name="is_simulation" value="1" {{ 'checked' if f.is_simulation }}> simulation</label>
+        <button>Save</button>
+      </form>
+      {% if f.source_text and f.source_text != f.text %}<p class="muted small">Original line: {{ f.source_text }}</p>{% endif %}
+    </details>
+  </div>
+</div>

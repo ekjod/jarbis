@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Fill a form{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <h2>Fill a form</h2>
+  <p class="muted">Paste any application form's link (Google Forms, Greenhouse, Lever, Ashby, Workday or a company's own
+    form). It opens <b>filled</b> in a Chrome window on your Mac: your rules and approved answers first, then
+    {% if llm_ready %}Claude for the rest, from your PROFILE.md{% else %}<span class="warn-text">(Claude isn't set up, so only
+    your rules and approved answers are used)</span>{% endif %}, with your CV attached. Check it and press
+    <b>Submit</b> yourself; the confirmation is recorded by itself. Questions only you can answer go to the
+    <a href="/questions">Questions</a> page.</p>
+  <form method="post" action="/fill">
+    <label>Form link <input name="url" required placeholder="https://docs.google.com/forms/… or https://job-boards.greenhouse.io/…" style="width:100%"></label>
+    <details class="edit"><summary>Add the company, role or job post (optional: better answers)</summary>
+      <label>Company <input name="company" placeholder="read from the form if left empty"></label>
+      <label>Role <input name="role" placeholder="read from the form if left empty"></label>
+      <label>Job post text <textarea name="post" rows="6" style="width:100%" placeholder="Paste the hiring post or job description: Claude uses it for 'why this role' answers"></textarea></label>
+    </details>
+    <p><button>Fill it</button>
+      {% if worker.current %}<span class="small warn-text">Filling a form now…</span>{% elif worker.waiting %}<span class="small muted">{{ worker.waiting }} queued</span>{% endif %}</p>
+  </form>
+  <p class="small muted">Nothing is submitted by the assistant from here. LinkedIn, Naukri and iimjobs are never opened:
+    apply there yourself (the <a href="/by-hand">LNI</a> tab has your answers).</p>
+</section>
+
+<section class="card">
+  <h2>Filled from your links</h2>
+  {% for r in rows %}
+  <div class="item">
+    <div class="q">{{ r.company }} · {{ r.role_title }}
+      {% if r.state == 'submitted' %}<span class="badge ok">submitted {{ r.sent_at|localtime }}</span>
+      {% elif r.hurdle_type == 'unknown_question' %}<span class="badge warn">questions for you</span>
+      {% elif r.state == 'blocked' %}<span class="badge">filled: submit it yourself</span>
+      {% else %}<span class="badge">{{ r.state }}</span>{% endif %}</div>
+    <div class="small muted">filled {{ r.filled_at|localtime }} · <a href="{{ r.apply_url }}" target="_blank" rel="noopener">form</a>
+      · <a href="/applications/{{ r.application_id }}/form">what was filled</a>
+      {% if r.hurdle_type == 'unknown_question' %} · <a href="/questions">answer the questions</a>{% endif %}</div>
+  </div>
+  {% else %}
+  <p class="muted">Nothing yet.</p>
+  {% endfor %}
+</section>
+{% endblock %}

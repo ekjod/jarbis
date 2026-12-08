@@ -1,0 +1,453 @@
+scores:
+  mba: '{{score_pg}}'
+  ug: '{{score_ug}}'
+  class12: '{{score_12}}'
+  class10: '{{score_10}}'
+rules:
+- id: sensitive_id
+  match: 'aadha?a?r|\bpan\b|permanent account number|passport (number|no\b)|passport #|bank (account|a c|details|name)|account (number|no\b)|\bifsc\b|\buan\b|\bpf (number|no\b)|social security|\bssn\b|voter
+    id|licen[cs]e (number|no\b)'
+  hurdle: sensitive_id
+  action: The form asks for "{label}". ID and bank numbers are never stored or typed, so fill this form yourself (or skip the job).
+- id: password
+  match: password|passcode
+  hurdle: account_creation
+  action: The site wants you to create an account or sign in ("{label}"). Do that yourself in the Job Assistant browser, then press Done.
+- id: entrance_exam
+  match: \bcat\b|entrance (exam|test)|\bxat\b|\bgmat\b|\bsnap\b|\bnmat\b|\bcmat\b
+  not: gmat score$|\bgre\b
+  required_only: true
+  text: '{{exam_text}}'
+  number: '{{exam_number}}'
+- id: entrance_exam_other
+  match: \bgre\b|gmat score$
+  required_only: true
+  hurdle: manual_step
+  action: The form requires a GRE/GMAT score ("{label}"). Fill it yourself or skip the job.
+- id: certification_details
+  match: certif\w*.*(issuer|issued|issuing|year|date|authority|body)
+  required_only: true
+  hurdle: manual_step
+  action: The form requires a certification's issuer or year ("{label}"). Fill it yourself.
+- id: score_mba
+  match: (mba|pgdm|post ?grad\w*|\bpg\b|master\w*).*(cgpa|gpa|percentage|percent|marks|score|grade)|(cgpa|gpa|percentage|percent|marks|score|grade).*(mba|pgdm|post ?grad\w*|\bpg\b|master\w*)
+  required_only: true
+  value: '@score:mba'
+- id: score_ug
+  match: (graduation|undergrad\w*|bachelor\w*|\bug\b|\bba\b|degree).*(cgpa|gpa|percentage|percent|marks|score|grade)|(cgpa|gpa|percentage|percent|marks|score|grade).*(graduation|undergrad\w*|bachelor\w*|\bug\b|degree)
+  required_only: true
+  value: '@score:ug'
+- id: score_12
+  match: (12th|class 12|\bxii\b|\bhsc\b|senior secondary|intermediate|plus two|higher secondary).*(percentage|percent|marks|score|grade|cgpa)|(percentage|percent|marks|score|grade|cgpa).*(12th|class 12|\bxii\b|\bhsc\b|senior
+    secondary|higher secondary)
+  required_only: true
+  value: '@score:class12'
+- id: score_10
+  match: (10th|class 10|\bx\b|\bssc\b|matric\w*|secondary school).*(percentage|percent|marks|score|grade|cgpa)|(percentage|percent|marks|score|grade|cgpa).*(10th|class 10|\bssc\b|matric\w*)
+  required_only: true
+  value: '@score:class10'
+- id: first_name
+  match: first name|given name|forename
+  text: '{{first_name}}'
+- id: middle_name
+  match: middle name
+  skip: true
+- id: last_name
+  match: last name|surname|family name
+  text: '{{last_name}}'
+- id: preferred_name
+  match: preferred (first )?name|nick ?name
+  text: '{{first_name}}'
+- id: full_name
+  match: ^name$|^full name|full name|your name|^candidate name|^applicant name|name of (the )?(candidate|applicant)|^name as (per|on)
+  not: company|college|institute|university|school|employer|manager|referr|father|mother|spouse|guardian|reference
+  text: '{{name}}'
+- id: email
+  match: \be ?mail\b|email address|email id
+  not: manager|referr|reference|alternate|alternative|secondary
+  text: '{{email}}'
+- id: country_code
+  match: country code|dial(ing)? code|isd code
+  text: '{{phone_cc}}'
+  choose:
+  - '{{phone_cc_rx}}'
+  - \bindia\b
+- id: phone_other
+  match: (alternate|alternative|secondary|other|emergency|landline|office).*(phone|mobile|number|contact)
+  skip: true
+- id: phone
+  match: phone|mobile|contact (number|no\b)|whatsapp|\bcell\b|telephone
+  not: consent|sms|messages|opt.?in|text me
+  text: '{{phone10}}'
+- id: linkedin
+  match: linked ?in
+  text: '{{linkedin}}'
+- id: web_profiles
+  match: website|portfolio|github|twitter|\bblog\b|personal (site|url)|other (link|url|profile)
+  skip: true
+- id: date_of_birth
+  match: date of birth|\bdob\b|birth ?date|born on
+  text: '{{dob_text}}'
+  date: '{{dob_iso}}'
+- id: age
+  match: ^age$|your age|age in years|current age
+  value: '@age'
+- id: gender
+  match: gender|\bsex\b
+  text: '{{gender}}'
+  choose:
+  - '{{gender_choose}}'
+- id: pronouns
+  match: pronoun
+  skip: true
+- id: marital_status
+  match: marital
+  text: '{{marital}}'
+  choose:
+  - '{{marital_choose}}'
+- id: nationality
+  match: nationality|citizenship
+  text: '{{nationality}}'
+  choose:
+  - '{{nationality_choose}}'
+- id: disability
+  match: disab|differently abled|pwd|handicap
+  text: 'No'
+  choose:
+  - ^no\b
+  - i do not have
+  - i don.?t have
+  - ^none
+- id: veteran
+  match: veteran|armed forces|military
+  text: 'No'
+  choose:
+  - ^no\b
+  - i am not
+  - ^not a
+  - none
+- id: diversity_other
+  match: ethnic|\brace\b|religion|caste|community|sexual orientation|lgbt
+  choose:
+  - prefer not
+  - decline
+  - not (to )?(say|disclose|answer)
+  - don.?t wish
+  - rather not
+- id: pincode
+  match: pin ?code|postal code|zip|post code
+  text: '{{pincode}}'
+- id: preferred_location
+  match: preferred (job |work )?location|location preference|preferred cit|willing to work (in|from|at)|which (cities|locations)
+  text: '{{preferred_location}}'
+  choose:
+  - ^any\b
+  - anywhere
+  - pan india
+  - all (locations|cities)
+  - flexible
+  - open to (any|all)
+  - no preference
+  - '{{city_choose}}'
+  - ^(?!other|none|not\b|n a$).+
+- id: state
+  match: ^state$|\bstate\b.*(residence|reside|live)|^state province|^province
+  text: '{{state}}'
+  choose:
+  - '{{state_choose}}'
+- id: country
+  match: ^country$|country of residence|\bcountry\b
+  not: code|sponsor|visa|citizen|authori[sz]
+  text: '{{country}}'
+  choose:
+  - '{{country_choose}}'
+- id: address
+  match: address
+  not: e ?mail|web|ip address
+  text: '{{address}}'
+- id: city
+  match: current (city|location)|^city|\bcity\b|^location$|your location|where are you (based|located)|based in|residing|current residence|hometown|home town|native
+  text: '{{city}}'
+  choose:
+  - '{{home_city_choose}}'
+  search: '{{city_short}}'
+  option: '{{city}}'
+- id: highest_qualification
+  match: highest (qualification|education|degree)|education(al)? (level|qualification)|^qualification|latest (qualification|degree)
+  text: '{{highest_qualification}}'
+  choose:
+  - '{{degree_choose}}'
+- id: college
+  match: ^(college|institute|university|institution|alma mater|b ?school)( name)?$|name of (the |your )?(college|institute|university|institution)|(college|institute|university|institution) (name|attended)|(mba|pg|post
+    ?grad\w*|highest).*(college|institute|university|institution)
+  text: '{{college}}'
+  choose:
+  - '{{college_choose}}'
+- id: graduation_year
+  match: year of (graduation|passing|completion)|graduation (year|date)|passing year|pass ?out year|^batch|batch year|expected graduation|year of (mba|pg)
+  text: '{{edu_end_year}}'
+  number: '{{edu_end_year}}'
+  choose:
+  - ^{{edu_end_year}}$
+  - '{{edu_end_year}}'
+- id: degree
+  match: ^degree$|degree name|^course$|course name|program(me)? name|^programme$|^program$
+  text: '{{degree}}'
+  choose:
+  - '{{degree_choose}}'
+- id: specialisation
+  match: speciali[sz]ation|\bmajor\b|stream|concentration
+  value: '@specialisation'
+- id: fresher_or_experienced
+  match: fresher|experienced or|are you (an )?experienced|work status|career (level|stage)|candidate type
+  text: '{{fresher_or_experienced}}'
+  choose:
+  - '{{fresher_choose}}'
+- id: experience_months
+  match: experience.*months|months of experience|in months
+  text: '{{experience_months}}'
+  number: '{{experience_months}}'
+- id: total_experience
+  match: total (work |professional )?experience|years of (work |relevant |professional |sales |total )?experience|experience (in years|in yrs)|work experience|how many years|relevant (work |professional
+    )?experience|^experience$|^experience years|^total exp
+  not: describe|tell us|summar|explain|detail|which|where|company|employer
+  value: '@experience'
+- id: current_company
+  match: current (company|organi[sz]ation|employer)|present (company|employer|organi[sz]ation)|name of (your )?current (organi[sz]ation|company|employer)|currently working (at|with|for)
+  not: ctc|salary|notice|describe|description
+  kinds:
+  - text
+  - select
+  - combobox
+  - radio
+  text: '{{current_company}}'
+- id: current_designation
+  match: current (designation|title|job title|position|role)$|^designation$|current (designation|title|position)
+  not: describe|description|responsibilit
+  kinds:
+  - text
+  text: '{{current_designation}}'
+- id: about_yourself
+  match: ^(please )?(tell|share with) (us|me) (a (bit|little) |a little bit |some ?thing |more )?(more )?about (you|yourself)$|^(please )?introduce yourself$|^(a (bit|little) )?about (you|yourself)$
+  kinds:
+  - text
+  - textarea
+  bank_question: Tell me about yourself
+- id: in_office
+  match: in.person|on.?site|work(ing)? from (the |our |an )?office|\d+ ?% of the time|days a week in (the )?office|hybrid
+  not: describe|why|prefer.*remote
+  text: 'Yes'
+  choose: &id001
+  - ^yes\b
+  - ^y$
+  - ^true$
+  - ^i (am|do|can|will|have)\b
+- id: previously_employed
+  match: (previously|ever|before) (been )?(employed|worked|work) (by|at|with|for)|worked (with|for|at) (us|[a-z]+) (before|previously)|former employee|ex.?employee|have you (ever )?(been employed|worked)
+    (by|at|with|for)
+  not: '{{own_companies_rx}}|describe'
+  text: 'No'
+  choose: &id002
+  - ^no\b
+  - ^n$
+  - ^false$
+  - ^none$
+  - ^i (am|do) not\b
+  - ^i don.?t\b
+- id: recruiting_sms
+  match: recruit\w* (sms|text|messages)|(sms|text) messages? (from|about) (the )?recruit|receive recruiting
+  text: 'Yes'
+  choose: *id001
+- id: ai_policy
+  match: \bai policy|policy (on|for) (the use of )?(ai|artificial intelligence)|use of (ai|generative ai|chatgpt)
+  leave: Read the company's AI policy for applications and answer it yourself.
+- id: edu_school
+  match: ^school( name)?$
+  name: ^school--\d+$
+  text: '{{edu_school}}'
+  choose:
+  - '{{college_choose}}'
+  search: '{{edu_school_search}}'
+- id: edu_discipline
+  match: ^discipline$|field of study
+  name: ^discipline--\d+$
+  text: '{{edu_discipline}}'
+  choose:
+  - '{{discipline_choose}}'
+  search: '{{edu_discipline}}'
+  option: '{{edu_discipline}}'
+- id: edu_start_month
+  match: start date month|start month
+  name: ^start-month--\d+$
+  text: '{{edu_start_month}}'
+  choose:
+  - '{{edu_start_month_choose}}'
+- id: edu_start_year
+  match: start date year|start year
+  name: ^start-year--\d+$
+  text: '{{edu_start_year}}'
+  number: '{{edu_start_year}}'
+- id: edu_end_month
+  match: end date month|end month
+  name: ^end-month--\d+$
+  text: '{{edu_end_month}}'
+  choose:
+  - '{{edu_end_month_choose}}'
+- id: edu_end_year
+  match: end date year|end year
+  name: ^end-year--\d+$
+  text: '{{edu_end_year}}'
+  number: '{{edu_end_year}}'
+- id: currently_employed
+  match: currently (employed|working)|are you (currently )?(working|employed)|employment status|current(ly)? status
+  text: '{{currently_employed}}'
+  choose:
+  - '{{currently_employed_choose}}'
+- id: serving_notice
+  match: serving (your )?notice|currently serving
+  text: '{{serving_notice}}'
+  choose:
+  - '{{serving_notice_choose}}'
+- id: previous_employer
+  match: (previous|last|most recent|past) (employer|company|organi[sz]ation)
+  text: '{{previous_employer}}'
+- id: previous_designation
+  match: (previous|last|most recent|past) (designation|role|job title|position|title)
+  text: '{{previous_designation}}'
+- id: current_ctc
+  match: current (ctc|salary|compensation|package|annual|fixed)|present (ctc|salary)|ctc current|current ctc
+  text: '{{current_ctc_text}}'
+  number: '{{current_ctc_number}}'
+- id: last_ctc
+  match: last drawn|previous (ctc|salary|compensation)
+  text: '{{last_ctc_text}}'
+  number: '{{last_ctc_number}}'
+- id: expected_ctc
+  match: expected (ctc|salary|compensation|package|annual|pay)|salary expectation|desired (salary|compensation|ctc)|expectation.*(ctc|salary)
+  value: '@expected_ctc'
+- id: notice_period
+  match: notice period|how soon can you (join|start)|joining (time|period)|when can you (join|start)|availability to (join|start)|earliest (start|joining)|time to join|join(ing)? availability
+  text: '{{notice_text}}'
+  number: '{{notice_days}}'
+  choose:
+  - '{{notice_choose}}'
+- id: relocation
+  match: relocat
+  text: '{{relocation_text}}'
+  choose:
+  - '{{relocation_choose}}'
+- id: shifts
+  match: \bshifts?\b|night shift|uk (time|hours)|us (time|hours)|rotational
+  text: '{{shifts_text}}'
+  choose:
+  - '{{shifts_choose}}'
+- id: travel
+  match: travel
+  text: '{{travel_text}}'
+  choose:
+  - '{{travel_choose}}'
+- id: field_work
+  match: field (work|sales|job|role)|on ?ground|on the field
+  text: '{{field_work_text}}'
+  choose:
+  - '{{field_work_choose}}'
+- id: two_wheeler
+  match: two ?wheeler|\bbike\b|motorcycle|scooter|own (a )?vehicle|own conveyance
+  text: '{{two_wheeler_text}}'
+  choose:
+  - '{{two_wheeler_choose}}'
+- id: driving_licence
+  match: driving licen[cs]e|driver.?s licen[cs]e
+  text: '{{driving_licence_text}}'
+  choose:
+  - '{{driving_licence_choose}}'
+- id: passport_has
+  match: passport
+  text: '{{passport_text}}'
+  choose:
+  - '{{passport_choose}}'
+- id: sponsorship
+  match: sponsor
+  value: '@sponsorship'
+- id: work_authorisation
+  match: authori[sz]ed to work|work authori[sz]ation|legally (authori[sz]ed|eligible|permitted)|right to work|eligible to work|work permit
+  text: '{{work_authorisation}}'
+  choose:
+  - '{{work_authorisation_choose}}'
+- id: bond
+  match: \bbond\b
+  text: '{{bond_text}}'
+  choose:
+  - '{{bond_choose}}'
+- id: non_compete
+  match: non ?compete|restrictive (covenant|agreement)|non ?solicit
+  text: '{{non_compete_text}}'
+  choose:
+  - '{{non_compete_choose}}'
+- id: relatives
+  match: relative|related to (any|an)|family member.*(work|employ)|know anyone (who works|at|in)|friends? or family
+  value: '@relatives'
+- id: referral_yesno
+  match: were you referred|referred by (an )?employee|referral\b.*\?|do you have a referral|employee referral$|^referral$
+  text: 'No'
+  choose: *id002
+- id: referral_details
+  match: referr\w* (name|by|code|email|id)|referee|employee id
+  skip: true
+- id: heard_about
+  match: how did you (hear|come to know|find|learn|get to know)|source of (application|information|this)|where did you (hear|see|find|learn)|^source$|job source
+  value: '@heard_about'
+- id: applied_before
+  match: previously applied|applied (to|with|at) (us|here)|applied before|worked (here|for us|with us)|former employee|ex ?employee|previously (worked|employed)
+  text: 'No'
+  choose: *id002
+- id: languages
+  match: languages? (known|spoken|proficien)|which languages|^languages?$
+  text: '{{languages}}'
+  choose:
+  - '{{languages_choose}}'
+- id: skills
+  match: key skills|primary (and secondary )?skills|skill ?set|your skills|^skills$
+  text: '{{skills_text}}'
+- id: resume
+  match: resume|\bcv\b|curriculum vitae|bio ?data
+  kinds:
+  - file
+  - gfile
+  value: '@cv'
+- id: other_files
+  match: .*
+  kinds:
+  - file
+  - gfile
+  skip: true
+- id: marketing_optin
+  not: recruit|consent|\bagree
+  match: newsletter|marketing|promotion|promotional|job alerts?|subscribe|(sms|whatsapp|text) (messages|updates|alerts)
+  kinds:
+  - check
+  - checkbox
+  - radio
+  - select
+  value: '@opt_out'
+- id: data_consent
+  match: consent to (the |us |you |[a-z]+ )?(collect|stor|process|retain|retention|use|keep|hold)|has my consent|(your|my) (personal )?data|(collect|stor|process|retain)\w*,? (and )?(stor\w*,? )?(and )?(process\w*
+    )?my (personal )?(data|information)|processing of my (personal )?(data|information)|personal data|my data|data protection|gdpr|privacy (policy|notice|statement)|acknowledge .*privacy
+  not: terms (and|&) conditions|terms of (use|service)|marketing|newsletter|declar|certif
+  kinds:
+  - check
+  - checkbox
+  - radio
+  - select
+  - combobox
+  value: '@data_consent'
+- id: consent
+  match: \bi agree\b|\bi consent\b|consent|privacy (policy|notice)|terms (and|&) conditions|terms of (use|service)|declaration|i (hereby )?(confirm|certify|declare)|acknowledge|background (verification|check)|\bbgv\b|reference
+    check
+  kinds:
+  - check
+  - checkbox
+  - radio
+  - select
+  - combobox
+  value: '@data_consent'

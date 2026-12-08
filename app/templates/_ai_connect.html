@@ -1,0 +1,26 @@
+<p>Now: <b>{{ aic.label }}</b>
+  {% if aic.problem %}<span class="badge">not ready</span> <span class="small warn-text">{{ aic.problem }}</span>
+  {% else %}<span class="badge ok">ready</span>{% endif %}</p>
+{% if not aic.web %}<p class="small muted">Finding careers pages and the daily web search use Claude's web search, so they stay off with this AI.</p>{% endif %}
+<details {{ 'open' if aic.problem }}>
+  <summary class="small">Change your AI</summary>
+  <form method="post" action="{{ aic_action }}">
+    {% for k, meta, found in aic.kinds %}
+    <p><label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if aic.current.kind == k }}>
+      <b>{{ meta.label }}</b> <span class="small muted">{{ meta.note }}</span>
+      {% if k in ('plan', 'chatgpt', 'gemini', 'copilot') %}{% if found %}<span class="badge ok">found</span>{% else %}<span class="badge">not installed</span>{% endif %}{% endif %}</label>
+      {% if k in ('plan', 'chatgpt', 'gemini', 'copilot') and not found %}<br><span class="small muted">{{ meta.install }}</span>{% endif %}
+      {% if k == 'api' %}<br>{% if aic.has_api_key %}<span class="small muted">Key saved.</span>{% else %}<input type="password" name="api_key" placeholder="sk-ant-…" autocomplete="off" style="width:22em">{% endif %}{% endif %}
+      {% if k == 'service' %}<br>
+        <select name="service">{% for sk, (slabel, surl, skey) in aic.services.items() %}<option value="{{ sk }}" {{ 'selected' if aic.current.service == sk }}>{{ slabel }}</option>{% endfor %}</select>
+        <input name="base_url" value="{{ aic.current.base_url if aic.current.kind == 'service' else '' }}" placeholder="web address (filled in for the ready-made ones)" style="width:20em">
+        <input name="model" value="{{ aic.current.model if aic.current.kind == 'service' else '' }}" placeholder="model name, from the service's page" style="width:16em">
+        <input type="password" name="service_key" placeholder="{{ 'key saved (type to replace)' if aic.has_service_key else 'API key' }}" autocomplete="off" style="width:14em">
+      {% endif %}
+      {% if k == 'command' %}<br><input name="command" value="{{ aic.current.command if aic.current.kind == 'command' else '' }}" placeholder="e.g. ollama run llama3   or   mytool --input {prompt_file}" style="width:30em">
+        <br><span class="small muted">Jarbis sends the request on the program's input (or writes it to {prompt_file} if the command has that) and reads the answer from its output.</span>{% endif %}
+    </p>
+    {% endfor %}
+    <button>Save and test</button>
+  </form>
+</details>

@@ -1,0 +1,111 @@
+weights:
+  title: 40
+  skills: 45
+  location: 15
+thresholds:
+  apply: 60
+  review: 45
+families:
+  sales_bd:
+    label: Sales / BD / KAM / RM / client
+    cv: salesbd
+    titles:
+    - business development|\bbd[aem]?\b|\bbdm\b|\bbde\b|new business
+    - key accounts?|\bkam\b|account (manager|executive|director|lead|management)|accounts? manager
+    - relationship (manager|officer|executive|associate)|\brm\b|bancassurance|wealth|priority banking|branch banking
+    - client (solutions?|servicing|services|success|relations?|partner|experience|engagement|delivery)|customer success
+    - partnerships?|alliances?|brand partnerships?|channel (sales|partner)
+    - sales|inside sales|\bsdr\b|\bbdr\b|territory|area sales|\basm\b|tele-?sales|field sales|pre-?sales|lead generation
+    - corporate relations|upsell\w*|revenue|commercial|pursuit|salesperson|sales ?person|tele-?call\w*|inside sales|retail sales|international business|\brtm\b|route to market|key client
+    - counsell?or|admissions?|academic advis[oe]r|program(me)? advis[oe]r|career advis[oe]r
+  marketing:
+    label: Marketing / brand / media / category / e-commerce
+    cv: marketing
+    titles:
+    - marketing|brand|digital|media|category|e-?commerce|growth|performance marketing
+    - social media|content|communications?|\bpr\b|public relations|campaigns?|influencer|creative strateg\w*
+    - merchandis\w*|trade marketing|trade promotions?|go-to-market|\bgtm\b|portfolio manager|\bppc\b|\bsem\b|\bseo\b|(meta|google|paid) ads|\bcrm\b|customer relationship management|productmarketing
+  strategy:
+    label: Strategy / consulting / founder's office / analyst
+    cv: strategy
+    titles:
+    - strateg\w*|consult\w*|founder'?s office|chief of staff|\bceo office\b|business (analyst|management|operations|excellence)
+    - analyst|analytics|research|insights?|intelligence|\bfp&a\b|planning|transformation|performance improvement
+    - associate product manager|\bapm\b|product (analyst|manager|management|owner|operations)|manager - product|\bbusiness manager\b|new initiatives
+    - \bm&a\b|corporate development|investment|special projects|strategic initiatives|assistant to (the )?(ceo|md|business head|founder)|technical assistant to
+  graduate:
+    label: MT / graduate programmes / associate
+    cv: general
+    titles:
+    - management trainee|graduate trainee|executive trainee|\bmt\b|leadership (programme|program)|young leaders?
+    - (management|mba|business|general) associate|^associate\b|\bassociate$|management associate|\bpgdm\b|\bmba\b
+  operations_hr_procurement:
+    label: Operations / HR / procurement
+    cv: general
+    titles:
+    - operations?|supply chain|logistics|procurement|purchase|sourcing|vendor|buyer|order to cash|process (excellence|improvement)
+    - \bhr\b|human (resources?|capital)|talent acquisition|recruit\w*|people (operations|partner)|learning (&|and) development
+    - project (coordinator|manager|management)|program(me)? (coordinator|manager)|pmo
+  other:
+    label: other non-engineering role open to MBAs or graduates
+    cv: general
+    titles:
+    - customer (service|support|care|experience|relations)|team leader|team lead|coordinator|administrat\w*|assistant
+    - manager|executive|officer|specialist|associate|advis[oe]r|lead|head|director|consultant|\bvp\b|\bavp\b|\bgm\b|\bagm\b
+generic_family: other
+generic_title_points: 26
+skills_estimate_from_title:
+  family: 30
+  generic: 18
+  none: 8
+skills: {}
+skills_for_full_points: 4
+locations: []
+unknown_location_points: 10
+foreign_if_not_india: true
+review_if_min_years_at_least: 3
+dealbreakers:
+  engineering:
+    reason: needs an engineering background / software development
+    title: engineer\w*|developer|\barchitect\b|site reliability|\bsre\b|cloud (infrastructure|operations)|\bsde\b|devops|programmer|full[- ]?stack|front[- ]?end|back[- ]?end|\bqa\b|test automation|software
+      (engineer|developer|development|tester|architect)|solutions? architect|data scientist|machine learning|\bml\b|\bgcp\b|\baws\b|azure|techno-?functional|\btechno\b|\bsap (abap|basis|fico|mm|sd)\b
+    jd: (b\.?tech|b\.?e\.?|bachelor of engineering|engineering degree)[^.\n]{0,40}(mandatory|must|required|only)
+  internship:
+    reason: internship / apprenticeship
+    title: \bintern\b|internship|apprentice\w*|\bstipend\b
+  fee:
+    reason: asks for a fee
+    any: registration fee|processing fee|security deposit|training fee|placement fee|joining fee|refundable (fee|deposit)|pay (a|the)? ?fee
+  no_employer:
+    reason: no named employer
+    company: ^(confidential|undisclosed|leading\b.*|reputed\b.*|top\b.*|a leading\b.*|mnc|client of\b.*|hiring for (a |an )?(leading|reputed|top)\b.*)$|\(hiring for [^)]*\bindustry\)|\(hiring for (a |an
+      )?(leading|reputed|top|mnc|nbfc|bank|client)\b[^)]*\)
+review:
+  unpaid:
+    reason: unpaid role
+    any: \bunpaid\b|no stipend|without (pay|salary)|volunteer
+  outside_india:
+    reason: role outside India
+    location: dubai|uae|abu dhabi|singapore|london|united kingdom|\buk\b|united states|\busa?\b|new york|canada|australia|germany|saudi|qatar|riyadh|doha
+  recruitment_firm:
+    reason: posted by a recruitment firm - check that the employer is named
+    company: consult(ancy|ants)?\b.*(hr|manpower|placement|staffing|recruit)|manpower|staffing|placement|recruitment|hr (services|solutions|consultancy)|talent (solutions|corner)|\btalent\b|talent search|executive
+      search|searchx|people partners|hiringblaze|hr lobby|careerbloc|\(hiring for
+  sales_engineer:
+    reason: sales/presales engineer - check whether an engineering degree is required
+    title: (sales|pre-?sales|solutions?|application) engineer
+  senior_role:
+    reason: senior title - check the experience it asks for
+    title: \b((senior|sr\.?)(?! (executive|associate|officer|sales officer))|director|principal|vice president|\bvp\b|head of|head -|senior manager|sr\.? manager|general manager|chief)\b
+  technical_role:
+    reason: technical role - check whether an engineering degree is required
+    title: technical (program|programme|project|product|account) manager|\btpm\b|technical (lead|architect|consultant)|quality analyst|\bqa analyst\b
+  outside_role_families:
+    reason: role outside your targets (assistant, legal, CA, recruiter, facilities) - check it
+    title: executive assistant|personal assistant|\bea\b|house manager|\blegal\b|counsel|\bca\b|chartered accountant|recruit(er|ing)|scheduler|payroll|benefits|night shift|facilit(y|ies)|transportation|workspace
+  outside_india_city:
+    reason: role outside India
+    location: ^sf$|san francisco|seattle|new york|\bnyc\b|toronto|sydney|tokyo|dublin|paris|berlin|amsterdam
+  below_mba_level:
+    reason: looks below MBA level (support desk, telecalling, data entry) - check it
+    title: customer support|customer care|support associate|tele ?call|tele ?sales executive|data entry|back office|call cent(er|re)|\bbpo\b

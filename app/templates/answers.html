@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Answers{% endblock %}
+{% block content %}
+<p class="muted">Approved answers. The bot uses them as written; only the {braces} change, from the job post. Questions the bank doesn't cover go to your hurdle list, and the answer you give there is saved here.</p>
+
+<section class="card">
+  <details class="add">
+    <summary>+ Add an answer</summary>
+    <form method="post" action="/answers">
+      <label>Question <input name="question" required placeholder="e.g. Why do you want to work in sales?"></label>
+      <label>Answer <textarea name="answer" rows="4" required></textarea></label>
+      <label>Rule (optional) <input name="rule" placeholder="e.g. only for banking roles"></label>
+      <button>Add</button>
+    </form>
+  </details>
+</section>
+
+<section class="card">
+  <h2>Standard form answers</h2>
+  {% for a in standard %}{% include "_answer.html" %}{% else %}<p class="muted">None yet.</p>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>Answer bank</h2>
+  {% for a in bank %}{% include "_answer.html" %}{% else %}<p class="muted">None yet.</p>{% endfor %}
+</section>
+{% endblock %}

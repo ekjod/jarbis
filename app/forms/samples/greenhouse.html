@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>Job Application for Key Account Manager at Kestrel</title><meta charset="utf-8"></head>
+<body><div style="background:#fde68a;padding:8px;font:14px sans-serif">Sample Greenhouse form for the Job Assistant demo. Nothing here is sent anywhere.</div><form id="application-form" onsubmit="window.SUBMITTED = true; return false;">
+<div class="field"><label for="first_name">First Name<span>*</span></label><input id="first_name" type="text" required></div>
+<div class="field"><label for="last_name">Last Name<span>*</span></label><input id="last_name" type="text" required></div>
+<div class="field"><label for="email">Email<span>*</span></label><input id="email" type="email" required></div>
+<div class="field"><label for="phone">Phone<span>*</span></label><input id="phone" type="tel" required></div>
+<div class="field"><label for="resume">Resume/CV<span>*</span></label><input id="resume" type="file" style="display:none" required></div>
+<div class="field"><label for="li">LinkedIn Profile</label><input id="li" type="text"></div>
+<div class="field"><label for="ctc">Current CTC (in LPA)<span>*</span></label><input id="ctc" type="number" required></div>
+<div class="field"><label for="exp">Expected CTC (in LPA)<span>*</span></label><input id="exp" type="number" required></div>
+<div class="field"><label for="src">How did you hear about this job?<span>*</span></label>
+  <select id="src" required><option value="">Select...</option><option>LinkedIn</option><option>Company website</option><option>Referral</option></select></div>
+<fieldset><legend>Are you legally authorized to work in India?*</legend>
+  <label><input type="radio" name="auth" value="1" required>Yes</label><label><input type="radio" name="auth" value="0">No</label></fieldset>
+<div class="field"><label for="city">Location (City)<span>*</span></label><input id="city" role="combobox" aria-autocomplete="list" type="text" onclick="document.getElementById('cities').style.display='block'"></div>
+<div id="cities" style="display:none"><div role="option" onclick="document.getElementById('city').value=this.textContent;this.parentElement.style.display='none'">Bengaluru, Karnataka</div><div role="option" onclick="document.getElementById('city').value=this.textContent;this.parentElement.style.display='none'">Gurugram, Haryana</div></div>
+<div class="field"><label for="aadhaar_q">What is the best thing about our product?</label><input id="aadhaar_q" type="text"></div>
+<div class="field"><label><input type="checkbox" id="gdpr" required> I agree to the privacy policy*</label></div>
+<button type="submit" id="submit_app">Submit Application</button>
+</form><script>window.SUBMITTED = false;</script></body></html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Form · {{ a.company }}{% endblock %}
+{% block content %}
+{% for l in worker.last %}{% if l.error and l.job_id == a.job_id %}<p class="flash error">Last form run: {{ l.error }}</p>{% endif %}{% endfor %}
+<section class="card">
+  <h2>{{ a.role_title }} · {{ a.company }}</h2>
+  <p><span class="score {{ 'apply' if a.state in ('draft', 'submitted') else 'review' }}">{{ 'applied' if a.state == 'submitted' else ('filled, not submitted' if a.state == 'draft' else a.state) }}</span>
+    {{ a.note or a.hurdle_action or '' }}</p>
+  <div class="meta">
+    {% if a.form_url %}<a href="{{ a.form_url }}" target="_blank" rel="noopener">the form</a>{% endif %}
+    <a href="{{ a.source_url }}" target="_blank" rel="noopener">the job</a>
+    {% if a.state != 'submitted' %}
+    <form method="post" action="/applications/{{ a.id }}/refill" class="inline"><button class="badge">Fill it again and leave it open for me</button></form>
+    <form method="post" action="/applications/{{ a.id }}/applied" class="inline"><button class="badge ok">I submitted it myself</button></form>
+    {% endif %}
+    {% if worker.current %}<span class="warn-text">The browser is filling a form now…</span>{% endif %}
+  </div>
+  <p class="small muted">Trial mode: the assistant fills the form and stops before Submit. Check every field in the
+    window, submit it yourself, then press “I submitted it myself”.</p>
+</section>
+
+{% for r in runs %}
+<section class="card">
+  <h2>{{ r.started_at|localtime }} · {{ r.outcome or 'running' }}{% if r.hurdle_type %} · {{ r.hurdle_type }}{% endif %}</h2>
+  <p class="small muted">{{ r.pages }} page{{ '' if r.pages == 1 else 's' }} · {{ r.trigger }}{% if r.error %} · <span class="warn-text">{{ r.error }}</span>{% endif %}</p>
+  {% for n in r.note_list %}<p class="small warn-text">Before you submit: {{ n }}</p>{% endfor %}
+  <table class="small">
+    <tr><th>Question</th><th>Entered</th><th>From</th></tr>
+    {% for f in r.field_list %}
+    <tr><td>{{ f.label }}{% if f.required %} *{% endif %}</td>
+      <td>{% if f.status == 'filled' %}{{ f.value }}{% else %}<span class="muted">{{ {'unknown': 'needs your answer', 'skipped': 'left empty (optional)', 'skip': 'left empty', 'leave': 'left for you', 'left': 'left for you', 'hurdle': 'stopped here', 'error': 'could not fill'}.get(f.status, f.status) }}</span>{% endif %}</td>
+      <td class="muted">{{ f.source }}</td></tr>
+    {% endfor %}
+  </table>
+  {% for i in range(r.shot_count) %}<p><a href="/forms/shot/{{ r.id }}/{{ i }}" target="_blank">screenshot {{ i + 1 }}</a></p>{% endfor %}
+</section>
+{% else %}
+<section class="card"><p class="empty quiet"><span><b>Not filled yet</b>The form hasn't been filled yet.</span></p></section>
+{% endfor %}
+
+{% if timeline %}
+<section class="card"><h2>Timeline</h2>
+  {% for t in timeline %}<p class="small">{{ t.ts|localtime }} · {{ t.actor }} · {{ t.action }}</p>{% endfor %}
+</section>{% endif %}
+{% endblock %}

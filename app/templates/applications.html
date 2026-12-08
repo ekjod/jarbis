@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <nav class="tabs">
+    {% for key, label in kinds.items() %}
+    <a href="/applications?kind={{ key }}" class="{{ 'on' if kind == key }}">{{ label }} <b>{{ kind_counts.get(key, 0) }}</b></a>
+    {% endfor %}
+  </nav>
+  {% if kind == 'email' %}
+  <h2>Email applications</h2>
+  <p class="muted">For jobs whose post gives an email address, like a hiring manager's LinkedIn post. Each email is
+    written with your CV attached and saved in your Gmail ({{ cfg.addresses.send_from }} → Drafts).
+    {% if cfg.mode == 'auto' and cfg.auto_send_email %}<b>Automatic sending is on:</b> drafts that pass every check are
+    <b>sent automatically</b> from that account, {{ cfg.send_window.email.days|map('capitalize')|join(', ') }},
+    {{ cfg.send_window.email.hours }}, at most {{ [cfg.per_method_caps.email, cfg.daily_cap]|min }} a day. Ones with a
+    "Check" note wait for you.
+    {% elif cfg.mode == 'auto' %}<b>You press Send:</b> nothing is sent automatically; open Gmail → Drafts, check the
+    email and send it. It's marked sent here by itself.
+    {% else %}<b>Trial mode:</b> nothing is sent; you send the drafts from Gmail yourself.{% endif %}
+    {% if cfg.test_mode.enabled %}Test mode is on, so every email goes to {{ cfg.test_mode.email_recipient }}
+    and its subject shows the real address.{% endif %}</p>
+  {% include "_email_send_toggle.html" %}
+  <form method="post" action="/applications/draft" class="inline">
+    <button>Draft emails for {{ waiting }} job{{ '' if waiting == 1 else 's' }} (fit 60+)</button>
+  </form>
+  <p class="small muted">Jobs on the Review list are drafted only when you press "Draft email" on the job.</p>
+  <form method="post" action="/applications/check-sent" class="inline">
+    <button class="secondary">Check now: drafts I sent from Gmail</button>
+    <span class="small muted">A draft you send yourself in Gmail is found in your Sent mail and marked sent: at every
+      Gmail check (every {{ cfg.schedule.gmail_scan_every_hours }} h), or now with this button. Nothing in Gmail is changed.</span>
+  </form>
+  {% elif kind == 'google_form' %}
+  <p class="muted">Google Forms from job posts or links you pasted. They're filled for you; you check and press Submit.</p>
+  {% elif kind == 'lni' %}
+  <p class="muted">LinkedIn, Naukri and iimjobs jobs you marked as applied on the <a href="/by-hand">LNI</a> list.</p>
+  {% elif kind == 'career' %}
+  <p class="muted">Company career sites (Greenhouse, Lever, Workday and others). Forms waiting for you are in
+    <a href="/hurdles">Career sites → Hurdles</a>.</p>
+  {% else %}
+  <p class="muted">Every application, newest first. One per company and role.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  {% for a in rows %}
+  <div class="item">
+    {% set is_form = a.method in form_methods %}
+    {% set by_hand = a.method != 'email' and not is_form %}
+    {% set stk = {'submitted': 'sent', 'draft': 'draft', 'ready': 'draft', 'blocked': 'blocked', 'failed': 'blocked', 'uncertain': 'uncertain', 'skipped': 'closed', 'expired': 'expired'}.get(a.state, 'closed') %}
+    <div class="q"><span class="st st-{{ stk }}" title="{{ a.state }}">{{ 'applied' if by_hand and a.state == 'submitted' else ('sent' if a.method == 'email' and a.state == 'submitted' else a.state) }}</span>
+      {{ a.subject or (a.role_title ~ (', ' ~ a.company if a.company else '')) }}</div>
+    <div>{{ a.company }}{% if a.location %} · {{ a.location }}{% endif %} · fit {{ a.fit_score }}</div>
+    <div class="chips">
+      {% if is_form %}
+      <span class="chip">form: {{ a.method|replace('_', ' ') }}</span>
+      {% if a.state == 'draft' %}<span class="chip sim">filled, not submitted</span>{% endif %}
+      {% elif by_hand %}
+      <span class="chip sim">by hand on {{ a.method }}</span>
+      {% else %}
+      <span class="chip">to: {{ a.to_address }}</span>
+      {% if a.to_address != a.real_to_address %}<span class="chip sim">real address: {{ a.real_to_address }}</span>{% endif %}
+      <span class="chip cv">CV: {{ a.cv_file or 'none' }}</span>
+      {% endif %}
+      <span class="chip">{{ (a.sent_at or a.created_at)|localtime }}</span>
+    </div>
+    {% if a.hurdle_reason %}<p class="small warn-text">Blocked: {{ a.hurdle_reason }}</p>{% endif %}
+    {% for w in a.warning_list %}<p class="small warn-text">Check: {{ w }}</p>{% endfor %}
+    {% if a.method == 'email' and a.state in ('draft', 'ready') and a.warning_list %}<form method="post" action="/applications/{{ a.id }}/approve" class="inline"><button class="badge ok">I checked: send it</button></form>{% endif %}
+    {% for rp in a.replies %}<p class="small"><span class="score {{ 'skip' if rp.kind == 'rejection' else ('apply' if rp.kind in ('interview', 'assessment') else 'review') }}">{{ kind_label.get(rp.kind, rp.kind) }}</span>
+      {{ rp.from_name or rp.from_addr }} · “{{ rp.subject }}” · {{ rp.received_at|localtime }}<br><span class="muted">{{ rp.snippet }}</span></p>{% endfor %}
+    {% if a.method == 'email' and a.state == 'submitted' %}
+      {% if a.followup_state == 'draft' %}<p class="small warn-text">Follow-up draft saved in Gmail {{ a.followup_at|localtime }}: send it from Gmail, then
+        <form method="post" action="/applications/{{ a.id }}/followup-sent" class="inline"><button class="badge ok">I sent the follow-up</button></form></p>
+      {% elif a.followup_state == 'sent' %}<p class="small muted">Follow-up sent.</p>
+      {% elif a.followup_state == 'not_needed' %}<p class="small muted">No follow-up needed: they replied.</p>
+      {% elif not a.replies %}<p class="small muted">If there's no reply, a follow-up draft is saved {{ follow_days }} days after sending.</p>{% endif %}
+    {% endif %}
+    <div class="meta">
+      <a href="{{ a.source_url }}" target="_blank" rel="noopener">the job</a>
+      {% if a.address_evidence %}<span title="Where the address came from">from the post: “{{ a.address_evidence }}”</span>{% endif %}
+      {% if is_form %}<a href="/applications/{{ a.id }}/form">fields, screenshots, timeline</a>
+        {% if a.state == 'draft' %}<form method="post" action="/applications/{{ a.id }}/applied" class="inline"><button class="badge ok">I submitted it myself</button></form>{% endif %}
+      {% elif a.state == 'draft' %}<form method="post" action="/applications/{{ a.id }}/sent" class="inline"><button class="badge ok" title="After you send the draft from Gmail yourself">I sent this</button></form>{% endif %}
+      {% if a.sent_at and not by_hand %}<span>sent {{ a.sent_at|localtime }}{% if a.note %} · {{ a.note }}{% endif %}</span>{% endif %}
+      {% if a.body %}<details class="edit"><summary>Email text</summary><pre class="small" style="white-space:pre-wrap">{{ a.body }}</pre></details>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="empty quiet"><span><b>No applications here yet</b>They appear as soon as one is drafted, filled or recorded.</span></p>
+  {% endfor %}
+</section>
+{% endblock %}

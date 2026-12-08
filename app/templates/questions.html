@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Questions{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card">
+  <p class="muted">Form questions with no approved answer yet. Similar questions are grouped, so one answer unblocks
+    every application in the group. Your answer is saved to the answer bank (<a href="/answers">Answers</a>, verified)
+    and used from then on; the forms are then filled again. Nothing is submitted.
+    Questions marked <span class="badge">Draft by Claude</span> already have an answer written from your PROFILE.md
+    for that job: check it, edit if needed, and approve.</p>
+</section>
+
+<section class="card" id="suggested">
+  <h2>Answer them all in one go</h2>
+  <p class="muted">Claude reads every open question and suggests an answer from your PROFILE.md, or says what's
+    missing. Glance over the list, fix anything, untick what you don't want, then save: the ticked answers go to your
+    answer bank and are used on every form from now on. Nothing is filled or submitted here.</p>
+  <form method="post" action="/questions/suggest" class="inline">
+    <button class="secondary" {{ 'disabled' if suggesting }}>{{ 'Claude is working on it…' if suggesting else ('Suggest answers for the ' ~ groups|length ~ ' new question' ~ ('' if groups|length == 1 else 's') if groups else 'Nothing new to suggest') }}</button>
+  </form>
+  {% if last_suggest and not suggesting %}<p class="small muted">Last run: {% if last_suggest.error %}<span class="warn-text">{{ last_suggest.error }}</span>{% else %}{{ last_suggest.answer }} answered · {{ last_suggest.unknown }} not in your profile · {{ last_suggest.unreadable }} unreadable{% if last_suggest.failed %} · {{ last_suggest.failed }} failed{% endif %}{% if last_suggest.stopped %} · stopped: {{ last_suggest.stopped }}{% endif %}{% endif %}</p>{% endif %}
+
+  {% if suggested %}
+  <form method="post" action="/questions/save-ticked">
+    <table class="mini" style="width:100%">
+      <thead><tr><th style="width:2em">✓</th><th>Question</th><th style="width:45%">Answer</th></tr></thead>
+      <tbody>
+      {% for g in suggested %}
+      <tr>
+        <td><input type="checkbox" name="pick" value="{{ g.key }}" {{ 'checked' if g.suggestion_status in ('answer', 'unreadable') }}>
+          <input type="hidden" name="ids_{{ g.key }}" value="{{ g.questions|map(attribute='id')|join(',') }}"></td>
+        <td><b>{{ g.text }}</b><br><span class="small muted">{% for q in g.questions %}{{ q.company }}{{ ', ' if not loop.last }}{% endfor %}</span></td>
+        <td>
+          {% if g.suggestion_status == 'unreadable' %}
+            <input type="hidden" name="dismiss_{{ g.key }}" value="1">
+            <span class="small muted">Unreadable field (no question text). Ticked = dismiss it.</span>
+          {% elif g.options %}
+            {% set chosen = g.suggestion.split(' | ') %}
+            {% for o in g.options %}<label class="small" style="display:block"><input type="{{ 'checkbox' if g.kind == 'checkbox' else 'radio' }}" name="choice_{{ g.key }}" value="{{ o }}" {{ 'checked' if o in chosen }}> {{ o }}</label>{% endfor %}
+          {% else %}
+            <textarea name="answer_{{ g.key }}" rows="{{ [2, (g.suggestion|length // 70) + 1]|max }}" style="width:100%" placeholder="{{ 'Not in your profile: type it yourself' if g.suggestion_status == 'unknown' }}">{{ g.suggestion }}</textarea>
+          {% endif %}
+          {% if g.suggestion_note %}<span class="small {{ 'warn-text' if g.suggestion_status == 'unknown' else 'muted' }}">{{ 'Missing: ' if g.suggestion_status == 'unknown' }}{{ g.suggestion_note }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button>Save the ticked answers</button>
+      <span class="small muted">Unticked ones stay here. Questions marked "Missing" are unticked: type an answer and tick it, or leave them.</span></p>
+  </form>
+  {% endif %}
+</section>
+
+{% for g in groups %}
+<section class="card" id="g-{{ g.key }}">
+  <h2>{{ g.text }}</h2>
+  <p class="small muted">{{ g.applications|length }} application{{ '' if g.applications|length == 1 else 's' }}:
+    {% for q in g.questions %}{{ q.company }} ({{ q.role_title }}){{ ', ' if not loop.last }}{% endfor %}
+    {% if g.questions|length > 1 %}<br>Also asked as: {% for q in g.questions[1:] %}“{{ q.text }}”{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
+  <form method="post" action="/questions/answer">
+    {% for q in g.questions %}<input type="hidden" name="ids" value="{{ q.id }}">{% endfor %}
+    {% if g.options %}
+      {% for o in g.options %}
+      <label class="small" style="display:block"><input type="{{ 'checkbox' if g.kind == 'checkbox' else 'radio' }}" name="choice" value="{{ o }}"> {{ o }}</label>
+      {% endfor %}
+    {% elif g.draft %}
+      <p class="small"><span class="badge">Draft by Claude</span> from your PROFILE.md{% if g.draft_note %}: {{ g.draft_note }}{% endif %}.
+        Edit anything that isn't right, then approve. It's used for this application only.</p>
+      <textarea name="answer" rows="{{ [6, (g.draft|length // 90) + 2]|max }}" style="width:100%">{{ g.draft }}</textarea>
+      <p class="small muted">{{ g.draft.split()|length }} words, {{ g.draft|length }} characters</p>
+    {% else %}
+      <textarea name="answer" rows="{{ 5 if g.kind == 'textarea' else 2 }}" style="width:100%" placeholder="Your answer, exactly as it should go in the form"></textarea>
+    {% endif %}
+    <p><button>{{ 'Approve and fill again' if g.draft else 'Save answer and fill again' }}</button>
+      <button name="action" value="dismiss" class="badge">Not now</button></p>
+  </form>
+</section>
+{% else %}
+{% if not suggested %}<section class="card"><div class="empty"><div><b>Nothing waiting for you</b>No questions waiting.</div></div></section>{% endif %}
+{% endfor %}
+{% endblock %}

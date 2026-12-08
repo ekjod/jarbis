@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status }}{% endblock %}
+{% block content %}
+<section class="card alert">
+  <h2>{{ status }}</h2>
+  <p>{{ detail }}</p>
+  <p><a href="javascript:history.back()">← Back</a> · <a href="/">Today</a></p>
+</section>
+{% endblock %}

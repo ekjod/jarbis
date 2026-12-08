@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}LNI{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+<section class="card" id="linkedin-scan">
+  <h2>Find hiring posts on LinkedIn</h2>
+  <p class="muted">Hiring posts that ask for a CV by email get you the best replies. Open a search below (newest posts
+    first), then click the Jarbis extension → <b>Scan this page for hiring posts</b>. Every post on the page that gives an
+    email address is saved, scored and its email drafted; posts you've scanned before are skipped.</p>
+  <p class="small"><b>Last 24 hours:</b>
+    {% for s in li_day %}<a class="badge" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.label }}</a> {% endfor %}</p>
+  <p class="small"><b>Last week:</b>
+    {% for s in li_week %}<a class="badge" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.label }}</a> {% endfor %}</p>
+  {% if scans %}
+  <h3>Recent scans</h3>
+  <ul class="small">
+    {% for sc in scans %}
+    <li>{{ sc.ts[:16]|replace('T', ' ') }} · {{ sc.with_email }} post{{ 's' if sc.with_email != 1 }} with an email ·
+      <b>{{ sc.drafted }} drafted</b>{% for k, label in [('duplicate', 'already applied'), ('needs_you', 'left for you on Mail and forms'), ('seen', 'scanned before'), ('not_hiring', 'not hiring posts')] %}{% if sc.counts.get(k) %} · {{ sc.counts[k] }} {{ label }}{% endif %}{% endfor %}
+      {% if sc.saved %}<br><span class="muted">{% for x in sc.saved %}{{ x.company }} – {{ x.role }}{% if x.drafted %} → {{ x.address }}{% endif %}{{ '; ' if not loop.last }}{% endfor %}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="small muted">The extension must be up to date: on chrome://extensions press ↻ on Jarbis (version 1.4).</p>
+
+  <h3>Automatic reading <span class="st {{ 'st-sent' if li.on and not li.needs_you else ('st-blocked' if li.needs_you else 'st-closed') }}">{{ 'Needs you' if li.needs_you else ('On' if li.on else 'Off') }}</span></h3>
+  <p class="small muted">Jarbis opens {{ li.per_run }} of these searches itself in its own Chrome at {{ li.times|join(', ') }}
+    (rotating through all of them), scrolls at a normal pace and saves the posts with an email, like a scan.
+    <b>Risk:</b> LinkedIn may restrict accounts it catches being read by automation. It never types your password,
+    never solves a CAPTCHA and doesn't hide that it's automated: at any sign-in page or check it stops and asks you here.</p>
+  {% if li.needs_you %}
+  <p class="needs"><b>Stopped: {{ li.needs_you }}.</b> Sign in (or pass the check) in Jarbis's Chrome, quit that window
+    with Cmd+Q, then press "I've signed in".</p>
+  {% endif %}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">
+    {% if li.on %}<form method="post" action="/by-hand/linkedin/off" class="inline"><button class="secondary">Switch off automatic reading</button></form>
+    {% else %}<form method="post" action="/by-hand/linkedin/on" class="inline"><button class="secondary">Switch on automatic reading</button></form>{% endif %}
+    <form method="post" action="/by-hand/linkedin/sign-in" class="inline"><button class="secondary">Sign in to LinkedIn in Jarbis's Chrome</button></form>
+    {% if li.needs_you %}<form method="post" action="/by-hand/linkedin/resume" class="inline"><button>I've signed in</button></form>{% endif %}
+    {% if not li.needs_you %}<form method="post" action="/by-hand/linkedin/run-now" class="inline"><button class="secondary" {{ 'disabled' if li.running }}>{{ 'Reading LinkedIn…' if li.running else 'Read now' }}</button></form>{% endif %}
+  </div>
+  <p class="small muted">{% if li.next %}Next: {{ li.next }}. {% endif %}{% if li.last %}Last: {{ li.last_local }} · {{ li.last.text or li.last.status }}{% else %}Not run yet.{% endif %}</p>
+</section>
+
+<section class="card">
+  <h2>Apply by hand today · <b id="hand-progress">{{ hand.done }} of {{ hand.total }} done</b></h2>
+  <p class="muted">Jarbis doesn't apply on {{ sites|join(', ') }} itself, so these are yours to do.
+    Today's list is the best of what's there: newest first, then best fit, at most {{ cfg.manual_list.max_per_company }}
+    per company, with a mix of role families. Open a job, apply on the site, then mark it here.</p>
+  <form method="post" action="/by-hand/open-tabs" class="inline" style="margin:8px 0">
+    <button>Open the next</button> <input type="number" name="count" value="10" min="1" max="30" style="width:4.5em" aria-label="how many">
+    <span>jobs in Chrome tabs</span> <span class="small muted">(your own Chrome, where you're signed in; jobs already opened today are skipped)</span>
+  </form>
+  <p class="small muted"><b>Applied</b> saves it under Applications, so it's never offered or applied to twice.
+    <b>Closed</b> is for jobs no longer taking applications. <b>Not for me</b> hides a job for good. Each can be undone.</p>
+</section>
+
+<section class="card" id="answers">
+  <h2>Answers to copy</h2>
+  <p class="small muted">From your verified profile, as written. Tap one to copy it.</p>
+  <dl class="kv copyrows">
+    {% for row in panel.quick %}
+    <dt>{{ row.label }}</dt>
+    <dd>{% for c in row.chips %}{% if c.plain %}{{ c.text }}{% else %}<button type="button" class="copy" data-copy="{{ c.text }}" title="Tap to copy">{{ c.text|truncate(70, true) }}</button>{% if c.hint %}<span class="muted small">{{ c.hint }}</span>{% endif %}{% endif %} {% endfor %}
+      {% if row.note %}<span class="muted small">{{ row.note }}</span>{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  {% if panel.more %}
+  <details class="edit"><summary>More form answers ({{ panel.more|length }})</summary>
+    <dl class="kv copyrows">
+      {% for row in panel.more %}
+      <dt>{{ row.label }}</dt>
+      <dd>{% for c in row.chips %}{% if c.plain %}{{ c.text }}{% else %}<button type="button" class="copy" data-copy="{{ c.text }}" title="Tap to copy">{{ c.text|truncate(90, true) }}</button>{% if c.hint %}<span class="muted small">{{ c.hint }}</span>{% endif %}{% endif %} {% endfor %}</dd>
+      {% endfor %}
+    </dl>
+  </details>
+  {% endif %}
+  {% if panel.bank %}
+  <details class="edit"><summary>Longer answers ({{ panel.bank|length }})</summary>
+    {% for a in panel.bank %}
+    <div class="item">
+      <div class="q">{{ a.question }} <button type="button" class="copy" data-copy="{{ a.answer }}" title="Tap to copy the whole answer">Copy</button></div>
+      <div class="value small">{{ a.answer }}</div>
+      {% if a.rule %}<div class="note">Rule: {{ a.rule }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+  <p class="small muted">A question that isn't here? Answer it yourself on the site, then <a href="/answers">add it under Answers</a> so it's saved for next time.
+    “How did you hear about this role?” is the site you're applying on.</p>
+</section>
+
+<section class="card">
+  {% for p in picks %}{% include "_pick.html" %}{% else %}
+  <div class="empty"><div><b>Nothing waiting for you</b>Nothing to apply to by hand right now. New matches appear here after the next Gmail scan.</div></div>
+  {% endfor %}
+  {% if picks %}
+  <form method="post" action="/by-hand/more" class="inline">
+    <button class="secondary">Add {{ cfg.manual_list.more }} more</button>
+    <span class="small muted">{{ hand.waiting }} more match{{ '' if hand.waiting == 1 else 'es' }} waiting on these sites</span>
+  </form>
+  {% endif %}
+</section>
+<script src="/static/copy.js" defer></script>
+{% endblock %}

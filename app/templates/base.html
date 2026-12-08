@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Today{% endblock %} · Jarbis</title>
+  <script>
+    /* light/dark and compact view: remembered in this browser only (30 Nov 2026) */
+    try {
+      var t = localStorage.getItem("jarbis-theme"), d = localStorage.getItem("jarbis-density");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      if (d === "compact") document.documentElement.dataset.density = "compact";
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/static/style.css?v=20261130-jarbis2">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+  {% set path = request.url.path %}
+  {% set here = nav_where(path) %}
+  {% set icons = {
+    'Today': '<path d="M12 3v2M12 19v2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M3 12h2M19 12h2M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
+    'Mail and forms': '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+    'LNI': '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.6 2 3 4.4"/>',
+    'Jobs': '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
+    'Applications': '<path d="M21 3 10 14"/><path d="m21 3-7 18-4-7-7-4 18-7Z"/>',
+    'Career sites': '<path d="M4 20V6.5L12 3l8 3.5V20"/><path d="M9 20v-4h6v4M8 9h.01M12 9h.01M16 9h.01M8 12.5h.01M12 12.5h.01M16 12.5h.01"/>',
+    'My details': '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.9-3.6 3.6-5.4 7-5.4s6.1 1.8 7 5.4"/>',
+    'Settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
+  } %}
+  <header class="top">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true">J</span>Jarbis</a>
+    <span class="pill {{ cfg.mode }}">{{ 'Trial mode · drafts only' if cfg.mode == 'trial' else 'Auto mode' }}</span>
+    {% if cfg.test_mode.enabled %}<span class="pill test">Test mode · all email → {{ cfg.test_mode.email_recipient }}</span>{% endif %}
+    <span class="switches">
+      <button type="button" id="ja-density" title="Compact view" aria-label="Compact view" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
+      <button type="button" id="ja-theme" title="Light or dark" aria-label="Switch between light and dark">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+    </span>
+  </header>
+  <nav class="tabs main-tabs">
+    {% for t in nav_tabs %}
+      <a href="{{ t.href }}" class="{{ 'on' if here[0] and here[0].label == t.label else '' }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ icons.get(t.label, '')|safe }}</svg>{{ t.label }}</a>
+    {% endfor %}
+  </nav>
+  {% if here[0] and here[0].sections|length > 1 %}
+  <nav class="sections" aria-label="{{ here[0].label }} sections">
+    {% for s in here[0].sections %}
+      <a href="{{ s.href }}" class="{{ 'on' if here[1] and here[1].href == s.href else '' }}">{{ s.label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Jarbis v{{ version }} · running locally on {{ cfg.server.host }}</footer>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+      var th = document.getElementById("ja-theme"), de = document.getElementById("ja-density");
+      th.onclick = function () { var n = root.dataset.theme === "light" ? "dark" : "light"; root.dataset.theme = n; save("jarbis-theme", n); };
+      de.setAttribute("aria-pressed", root.dataset.density === "compact" ? "true" : "false");
+      de.onclick = function () {
+        var on = root.dataset.density !== "compact";
+        if (on) root.dataset.density = "compact"; else delete root.dataset.density;
+        de.setAttribute("aria-pressed", on ? "true" : "false"); save("jarbis-density", on ? "compact" : "normal");
+      };
+      /* phone: keep the selected tab in view in the scrolling tab bars */
+      document.querySelectorAll(".main-tabs a.on, section .tabs a.on, nav.sections a.on").forEach(function (a) {
+        var bar = a.parentElement;                 /* sideways only: the page itself never moves */
+        if (bar && bar.scrollWidth > bar.clientWidth)
+          bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
+      });
+      /* a spinner on the button while a page action is working (the form still submits exactly as before) */
+      document.addEventListener("submit", function (e) {
+        var f = e.target; if (!f || (f.method || "").toLowerCase() === "get" || f.hasAttribute("hx-post")) return;
+        setTimeout(function () { if (!e.defaultPrevented) f.classList.add("is-busy"); }, 0);
+      });
+      window.addEventListener("pageshow", function () {
+        document.querySelectorAll("form.is-busy").forEach(function (f) { f.classList.remove("is-busy"); });
+      });
+    })();
+  </script>
+</body>
+</html>

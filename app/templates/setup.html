@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Setup{% endblock %}
+{% block content %}
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="flash ok">{{ msg }}</p>{% endif %}
+
+{% macro chip(done, busy=false) %}{% if busy %}<span class="badge">working…</span>{% elif done %}<span class="badge ok">done</span>{% else %}<span class="badge">to do</span>{% endif %}{% endmacro %}
+
+<section class="card">
+  <h2>Set up Jarbis</h2>
+  {% if st.has_profile and not st.made_by_setup %}
+  <p>This Jarbis is set up for <b>{{ person_name or 'its owner' }}</b>. Setup doesn't change an existing profile; the
+    Gmail, AI and extension checks below still work.</p>
+  {% else %}
+  <p class="muted">About fifteen minutes, once. Jarbis learns who you are from your CV and a few questions, then finds
+    jobs that fit and drafts your applications. Everything it says about you comes from your CV and your own answers:
+    nothing is made up, and anything it doesn't know comes to you as a question.</p>
+  {% endif %}
+</section>
+
+<section class="card" id="ai">
+  <h2>1. Your AI {{ chip(aic.chosen) }}</h2>
+  <p class="muted">Jarbis uses one AI to read your CV, check job matches and write your emails: your own Claude, ChatGPT,
+    Gemini or GitHub Copilot subscription, or any other AI you have. It runs with your own account; nothing is shared.</p>
+  {% set aic_action = '/setup/ai' %}{% include '_ai_connect.html' %}
+</section>
+
+<section class="card" id="cv">
+  <h2>2. Your CV {{ chip(st.drafted, st.drafting) }}</h2>
+  {% if st.can_write %}
+  <p class="muted">Upload your latest CV as a PDF. Claude copies its lines out word for word; you check each one next.</p>
+  <form method="post" action="/setup/cv" enctype="multipart/form-data" class="inline">
+    <input type="file" name="file" accept="application/pdf" required> <button>Upload and read</button>
+  </form>
+  {% if st.drafting %}<p class="small">Claude is reading your CV… <a href="/setup#cv">refresh</a> in a minute.</p>{% endif %}
+  {% if st.draft_error and not st.drafting %}<p class="small warn-text">Claude couldn't read it: {{ st.draft_error }}
+    <form method="post" action="/setup/draft" class="inline"><button class="secondary">Try again</button></form></p>{% endif %}
+  {% else %}<p class="muted">Done: the profile is in place.</p>{% endif %}
+</section>
+
+<section class="card" id="facts">
+  <h2>3. Check every line {{ chip(st.facts) }}</h2>
+  <p class="muted">Each line Claude copied, next to a tick. Lines that aren't word for word in your CV are flagged
+    and unticked. Untick anything wrong or that you don't want used; correct any line.</p>
+  {% if st.drafted and st.can_write %}<form method="get" action="/setup/facts"><button>Check the lines</button></form>{% endif %}
+</section>
+
+<section class="card" id="details">
+  <h2>4. A few questions {{ chip(st.details) }}</h2>
+  <p class="muted">What forms ask that a CV doesn't say: date of birth, scores, notice period, CTC, the roles and cities
+    you want. Leave anything blank you'd rather answer case by case.</p>
+  {% if st.facts and st.can_write %}<form method="get" action="/setup/details"><button>Answer the questions</button></form>{% endif %}
+</section>
+
+<section class="card" id="create">
+  <h2>5. Create your profile {{ chip(st.has_profile) }}</h2>
+  {% if st.has_profile and not st.made_by_setup %}
+  <p class="muted">Already set up.</p>
+  {% else %}
+  <p class="muted">Writes your profile (PROFILE.md and the files Jarbis works from), stores your CV, and you're ready.
+    You can come back and change your answers, then create it again.</p>
+  {% if st.facts and st.details %}<form method="post" action="/setup/create"><button>{{ 'Create it again' if st.has_profile else 'Create my profile' }}</button></form>{% endif %}
+  {% endif %}
+</section>
+
+<section class="card" id="gmail">
+  <h2>6. Connect Gmail {{ chip(st.gmail) }}</h2>
+  <p class="muted">Jarbis reads your job-alert emails and saves application emails as drafts in your Gmail; you press
+    Send. It signs in with an <b>app password</b>, not your Google password.</p>
+  {% if not has_gmail_config %}<p class="warn-text small">This Jarbis's config.yaml has no Gmail section yet.</p>
+  {% elif st.gmail %}
+  <form method="post" action="/setup/gmail" class="inline"><span>Connected: {{ gmail_addr }}</span> <button class="secondary">Test it</button></form>
+  {% else %}
+  <ol class="small">
+    <li>Turn on 2-Step Verification for your Google account (myaccount.google.com → Security), if it isn't on.</li>
+    <li>Open <b>myaccount.google.com/apppasswords</b>, type "Jarbis" as the name and press Create.</li>
+    <li>Google shows 16 letters in four groups. Copy them into the box below. (You won't see them again; that's fine.)</li>
+  </ol>
+  <form method="post" action="/setup/gmail">
+    <p><input type="email" name="address" placeholder="you@gmail.com" required style="width:18em">
+      <input type="password" name="app_password" placeholder="app password (16 letters)" required autocomplete="off" style="width:16em">
+      <button>Connect and test</button></p>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card" id="extension">
+  <h2>7. The Chrome extension</h2>
+  <p class="muted">For LinkedIn and other job sites: "Scan this page" saves every hiring post with an email on the page
+    you're looking at, and forms can be filled where you are.</p>
+  <ol class="small">
+    <li>In Chrome, open <b>chrome://extensions</b> and switch on <b>Developer mode</b> (top right).</li>
+    <li>Press <b>Load unpacked</b> and choose this folder: <code>{{ ext_dir }}</code></li>
+    <li>Pin the Jarbis icon (the puzzle piece in the toolbar → the pin). After an update, press ↻ on its card.</li>
+  </ol>
+  {% if st.has_profile %}<form method="get" action="/"><button>Go to Today</button></form>{% endif %}
+</section>
+{% endblock %}

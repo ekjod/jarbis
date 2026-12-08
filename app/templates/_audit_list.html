@@ -1,0 +1,13 @@
+<ul class="audit">
+  {% for r in rows %}
+    <li>
+      <time>{{ r.ts|localtime }}</time>
+      <span class="actor">{{ r.actor }}</span>
+      <code>{{ r.action }}</code>
+      {% if r.entity_type %}<span class="muted">{{ r.entity_type }} #{{ r.entity_id }}</span>{% endif %}
+      {% if r.details %}<details><summary>details</summary><pre>{{ r.details|pretty }}</pre></details>{% endif %}
+    </li>
+  {% else %}
+    <li class="muted">No activity yet.</li>
+  {% endfor %}
+</ul>

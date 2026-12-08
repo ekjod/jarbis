@@ -1,0 +1,2 @@
+ALTER TABLE jobs ADD COLUMN ai_verdict TEXT;
+ALTER TABLE jobs ADD COLUMN ai_key TEXT;

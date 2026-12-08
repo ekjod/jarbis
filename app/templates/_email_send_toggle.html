@@ -1,0 +1,10 @@
+<form method="post" action="/settings/auto-send-email" class="inline" style="margin:0">
+  <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query else '' }}">
+  {% if cfg.auto_send_email %}
+  <span><b>Sent automatically</b>{% if cfg.mode != 'auto' %} (only in auto mode; the mode is {{ cfg.mode }}){% endif %}</span>
+  <input type="hidden" name="on" value="0"><button class="badge warn">Switch off: I press Send myself</button>
+  {% else %}
+  <span><b>Drafted only</b>: you press Send in Gmail</span>
+  <input type="hidden" name="on" value="1"><button class="badge">Switch on automatic sending</button>
+  {% endif %}
+</form>
